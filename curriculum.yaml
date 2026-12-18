@@ -1,0 +1,123 @@
+# curriculum.yaml — 回どうしの依存グラフ（命題）
+#
+# 人間が確定する。エージェントは読むだけで、編集しない。
+# いまはステップ1でエージェントが書いた下書き。人間が確認したら status を fixed にする。
+#
+# - id は lessons/<id>/ のフォルダ名と同じにする
+# - prerequisites は「この回のテキストと演習が使う知識を、どの回で扱ったか」。
+#   推移的に含まれる回は書かない（12 は 08・10・11 を書けば、06・07・09 は書かなくてよい）
+# - 各回の challenge.yaml の prerequisites と食い違ってはいけない（ステップ2の check_curriculum.py が検査する）
+# - 番外編（part: extra）は本編 16 の修了を前提とし、互いには依存させない（好きな順に受けられるように）
+
+status: draft
+
+lessons:
+  # ---- 本編：Python の基礎 ----
+  - id: 01_variables
+    title: 変数と型
+    part: main
+    prerequisites: []
+
+  - id: 02_control_flow
+    title: 条件分岐とループ
+    part: main
+    prerequisites: [01_variables]
+
+  - id: 03_functions
+    title: 関数
+    part: main
+    prerequisites: [02_control_flow]
+
+  - id: 04_lists_dicts
+    title: リストと辞書
+    part: main
+    prerequisites: [03_functions]
+
+  - id: 05_classes
+    title: クラス
+    part: main
+    prerequisites: [04_lists_dicts]
+
+  # ---- 本編：NumPy と数学の道具 ----
+  - id: 06_numpy_arrays
+    title: NumPyの配列とブロードキャスト
+    part: main
+    prerequisites: [04_lists_dicts]
+
+  - id: 07_matmul
+    title: 行列の積
+    part: main
+    prerequisites: [06_numpy_arrays]
+
+  - id: 08_numerical_diff
+    title: 微分を数値で求める
+    part: main
+    prerequisites: [06_numpy_arrays]
+
+  - id: 09_probability
+    title: 確率と統計の基本
+    part: main
+    prerequisites: [06_numpy_arrays]
+
+  # ---- 本編：学習の仕組み ----
+  - id: 10_linear_regression
+    title: 線形回帰
+    part: main
+    prerequisites: [07_matmul, 09_probability]
+
+  - id: 11_loss
+    title: 損失関数
+    part: main
+    prerequisites: [09_probability]
+
+  - id: 12_gradient_descent
+    title: 勾配降下法
+    part: main
+    prerequisites: [08_numerical_diff, 10_linear_regression, 11_loss]
+
+  - id: 13_logistic_regression
+    title: ロジスティック回帰
+    part: main
+    prerequisites: [12_gradient_descent]
+
+  # ---- 本編：ニューラルネットを自作する ----
+  - id: 14_dense_layers
+    title: 全結合層
+    part: main
+    prerequisites: [05_classes, 07_matmul, 09_probability]
+
+  - id: 15_backprop
+    title: 誤差逆伝播
+    part: main
+    prerequisites: [08_numerical_diff, 14_dense_layers]
+
+  - id: 16_digits
+    title: 手書き数字を認識する
+    part: main
+    prerequisites: [13_logistic_regression, 15_backprop]
+
+  # ---- 番外編 ----
+  - id: ex1_cnn
+    title: CNN
+    part: extra
+    prerequisites: [16_digits]
+
+  - id: ex2_rnn
+    title: RNN
+    part: extra
+    prerequisites: [16_digits]
+
+  - id: ex3_lstm_gru
+    title: LSTM・GRU
+    part: extra
+    prerequisites: [16_digits]
+
+  - id: ex4_attention
+    title: Attention
+    part: extra
+    prerequisites: [16_digits]
+
+  - id: ex5_optimizers
+    title: 最適化手法の比較
+    part: extra
+    prerequisites: [16_digits]

@@ -1,0 +1,8 @@
+# 命題とカーネルの変更にはオーナーのレビューを求める。
+# private のあいだはブランチ保護が効かないので、強制にはならない（public にしてから main を保護する）。
+lessons/**/challenge.yaml   @TrSaleMane
+curriculum.yaml             @TrSaleMane
+checker/                    @TrSaleMane
+scripts/                    @TrSaleMane
+.github/                    @TrSaleMane
+.claude/                    @TrSaleMane
