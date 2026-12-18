@@ -1,0 +1,7 @@
+# 検査（scripts/・tests/）に要るもの。受講者は入れなくてよい（Colab に入っている numpy・PyYAML だけで checker は動く）
+pyyaml>=6
+numpy>=1.26
+nbformat>=5.10
+nbclient>=0.10
+ipykernel>=6.29
+pytest>=8

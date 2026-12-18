@@ -1,0 +1,92 @@
+# テスト用の命題。checker/README.md の書き方の例も兼ねる
+lesson: 00_sample
+title: テスト用の回
+prerequisites: []
+objectives:
+  - 関数の戻り値を返せる
+  - NumPy の配列で計算できる
+setup: |
+  import numpy as np
+exercises:
+  - id: double
+    title: 2倍にする
+    name: double
+    cases:
+      - call: double(3)
+        expected: 6
+      - call: double(-2)
+        expected: -4
+      - call: double("ab")
+        expected: abab
+        hint: 文字列も * 2 で2倍にできる
+    wrong_answers:
+      - name: 足し算で書いて 2 を足す
+        code: |
+          def double(x):
+              return x + 2
+      - name: print して返さない
+        code: |
+          def double(x):
+              print(x * 2)
+
+  - id: normalize
+    title: 最小0・最大1にそろえる
+    name: normalize
+    compare: approx
+    atol: 1.0e-12
+    cases:
+      - call: normalize(np.array([1.0, 3.0, 5.0]))
+        expected: [0.0, 0.5, 1.0]
+      - call: normalize(np.array([[2.0, 4.0], [6.0, 10.0]]))
+        expected_expr: np.array([[0.0, 0.25], [0.5, 1.0]])
+    properties:
+      - name: 入力の配列を書き換えない
+        code: |
+          x = np.array([1.0, 2.0, 3.0])
+          normalize(x)
+          assert np.array_equal(x, [1.0, 2.0, 3.0]), "入力の配列が書き換わっている"
+    wrong_answers:
+      - name: 最大値で割るだけ
+        code: |
+          def normalize(x):
+              return x / x.max()
+      - name: その場で書き換える
+        code: |
+          def normalize(x):
+              x -= x.min()
+              x /= x.max()
+              return x
+
+  - id: safe_div
+    title: 0 で割ったら ValueError
+    name: safe_div
+    cases:
+      - call: safe_div(6, 3)
+        expected: 2.0
+      - call: safe_div(1, 0)
+        raises: ValueError
+    wrong_answers:
+      - name: 0 のときに None を返す
+        code: |
+          def safe_div(a, b):
+              if b == 0:
+                  return None
+              return a / b
+      - name: 切り捨て除算
+        code: |
+          def safe_div(a, b):
+              if b == 0:
+                  raise ValueError("0 で割れない")
+              return a // b
+
+  - id: quadruple
+    title: double を2回使う
+    name: quadruple
+    cases:
+      - call: quadruple(5)
+        expected: 20
+    wrong_answers:
+      - name: 1回しか使わない
+        code: |
+          def quadruple(x):
+              return double(x)

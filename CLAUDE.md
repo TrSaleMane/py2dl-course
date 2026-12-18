@@ -21,7 +21,7 @@ Python の基礎から NumPy だけで作るニューラルネットまでを通
 | 区分 | ファイル | 誰が書くか |
 |---|---|---|
 | 命題 | `curriculum.yaml`、`lessons/*/challenge.yaml` | 人間。エージェントは読むだけで、編集しない |
-| カーネル | `checker/`、`scripts/`、`.github/`、`.claude/hooks/` | 一度作って人間がレビューしたら凍結する。以後は編集しない |
+| カーネル | `checker/`、`scripts/`、`tests/`、`.github/`、`.claude/hooks/`、`requirements-dev.txt` | 一度作って人間がレビューしたら凍結する。以後は編集しない |
 | 作品 | `lessons/*/text.md`、`lessons/*/solutions/` | エージェント |
 | 生成物 | `notebooks/` | `scripts/build_notebooks.py` で作る。`.ipynb` を手で編集しない |
 
@@ -44,9 +44,9 @@ Python の基礎から NumPy だけで作るニューラルネットまでを通
 ## 完了の条件
 
 - `scripts/build_notebooks.py` で受講者版を再生成した
-- CI と同じ手順をローカルで実行し、すべて通った
+- CI と同じ手順をローカルで実行し、すべて通った：`python scripts/check_all.py`（初回は `pip install -r requirements-dev.txt`）
 
-（`scripts/` はステップ2で作る。それまでは該当しない）
+challenge.yaml・text.md・solutions/ の書き方は `checker/README.md` にある。
 
 ## ライセンス
 
