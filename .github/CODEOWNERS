@@ -4,5 +4,7 @@ lessons/**/challenge.yaml   @TrSaleMane
 curriculum.yaml             @TrSaleMane
 checker/                    @TrSaleMane
 scripts/                    @TrSaleMane
+tests/                      @TrSaleMane
+requirements-dev.txt        @TrSaleMane
 .github/                    @TrSaleMane
 .claude/                    @TrSaleMane

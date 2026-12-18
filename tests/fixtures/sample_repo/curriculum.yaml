@@ -1,0 +1,7 @@
+# テスト用の依存グラフ（本物の curriculum.yaml とは関係ない）
+status: fixed
+lessons:
+  - id: 00_sample
+    title: テスト用の回
+    part: main
+    prerequisites: []

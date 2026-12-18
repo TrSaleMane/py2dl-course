@@ -52,22 +52,23 @@ CNN・RNN・LSTM/GRU・Attention・最適化手法の比較。本編の修了が
 
 | ステップ | 内容 | 状態 |
 |---|---|---|
-| 1 | リポジトリの土台（ルール・依存グラフ・CODEOWNERS） | 進行中 |
-| 2 | 判定の仕組み（採点関数 `checker/`・検証スクリプト `scripts/`・CI） | |
+| 1 | リポジトリの土台（ルール・依存グラフ・CODEOWNERS） | 済み |
+| 2 | 判定の仕組み（採点関数 `checker/`・検証スクリプト `scripts/`・CI） | 進行中 |
 | 3 | 第3回で試し、Colab で通して確かめる | |
 | 4 | 第3回で見つかった問題を直す | |
 | 5 | 残りの回を作る | |
 
-## フォルダ構成（予定）
+## フォルダ構成
 
 ```text
 py2dl-course/
 ├── CLAUDE.md          # AI エージェント向けのルール
 ├── curriculum.yaml    # 回どうしの依存グラフ
-├── checker/           # 受講者が呼ぶ採点関数（ステップ2）
+├── checker/           # 受講者が呼ぶ採点関数。命題・作品の書き方は checker/README.md
 ├── lessons/<回>/      # challenge.yaml・text.md・solutions/（ステップ3〜）
 ├── notebooks/         # 受講者用ノートブック（ビルドで生成）
-├── scripts/           # 検証スクリプト（ステップ2）
+├── scripts/           # 検証スクリプト（check_all.py が CI と同じ検査をまとめて実行する）
+├── tests/             # 判定の仕組みそのもののテスト
 └── .github/           # CODEOWNERS・CI
 ```
 
