@@ -1,7 +1,7 @@
 # curriculum.yaml — 回どうしの依存グラフ（命題）
 #
 # 人間が確定する。エージェントは読むだけで、編集しない。
-# いまはステップ1でエージェントが書いた下書き。人間が確認したら status を fixed にする。
+# ステップ1でエージェントが下書きし、2026-12-18 に人間が確認して確定した（status: fixed）。
 #
 # - id は lessons/<id>/ のフォルダ名と同じにする
 # - prerequisites は「この回のテキストと演習が使う知識を、どの回で扱ったか」。
@@ -9,7 +9,7 @@
 # - 各回の challenge.yaml の prerequisites と食い違ってはいけない（ステップ2の check_curriculum.py が検査する）
 # - 番外編（part: extra）は本編 16 の修了を前提とし、互いには依存させない（好きな順に受けられるように）
 
-status: draft
+status: fixed
 
 lessons:
   # ---- 本編：Python の基礎 ----

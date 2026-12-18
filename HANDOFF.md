@@ -11,7 +11,7 @@
 
 - リポジトリは private。ステップ3で Colab を使って確かめる前に public へ切り替える
 - ライセンスは MIT（`LICENSE`）。リポジトリ全体に適用する
-- ステップ1の土台を作った：`CLAUDE.md`、`README.md`、`curriculum.yaml`（下書き）、`.github/CODEOWNERS`、`.gitignore`、`.gitattributes`、SessionStart フック
+- ステップ1の土台を作った：`CLAUDE.md`、`README.md`、`curriculum.yaml`（2026-12-18 確定）、`.github/CODEOWNERS`、`.gitignore`、`.gitattributes`、SessionStart フック
 
 ## 進行中
 
@@ -19,9 +19,8 @@
 
 ## 次にやること
 
-1. **`curriculum.yaml` を人間が確認して確定する**（`status: draft` → `fixed`）。前提関係の決め方はファイル先頭のコメント
-2. ステップ2：`checker/` と `scripts/`（カーネル）を作る。手順は README.md の「進め方」。人間がレビューしてマージしたあと、保護の hook（`.claude/hooks/protect.py`）を有効にする
-3. public にする前に決めること：main のブランチ保護をどこまで掛けるか（自分の PR は自分で承認できないので、「コードオーナーの承認を必須」にするとマージできなくなる）
+1. ステップ2：`checker/` と `scripts/`（カーネル）を作る。手順は README.md の「進め方」。人間がレビューしてマージしたあと、保護の hook（`.claude/hooks/protect.py`）を有効にする
+2. public にする前に決めること：main のブランチ保護をどこまで掛けるか（自分の PR は自分で承認できないので、「コードオーナーの承認を必須」にするとマージできなくなる）
 
 ## 置き場所
 
