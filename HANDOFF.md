@@ -15,7 +15,7 @@
 
 ## 進行中
 
-- ステップ1の PR（ブランチ `claude/hopeful-wright-djwfo1`）。マージ待ち
+- ステップ1の PR #1（ブランチ `claude/hopeful-wright-djwfo1`）。マージ待ち
 
 ## 次にやること
 
