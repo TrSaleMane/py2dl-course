@@ -17,7 +17,7 @@
 
 ## 進行中
 
-- ステップ2の PR（ブランチ `claude/relaxed-pascal-5qo8e9`）。人間のレビュー待ち
+- ステップ2の PR #2（ブランチ `claude/relaxed-pascal-5qo8e9`）。人間のレビュー待ち
 
 ## 次にやること
 
