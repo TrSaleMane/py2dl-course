@@ -1,0 +1,140 @@
+# 第3回 関数：命題（2026-12-18 に人間が確定）
+lesson: 03_functions
+title: 関数
+prerequisites: [02_control_flow]
+objectives:
+  - def で関数を定義し、引数を受け取って return で値を返せる
+  - print（画面に出す）と return（呼び出し元に値を返す）の違いを説明できる
+  - 引数に既定値を付け、省略して呼び出せる
+  - 関数の中で自分自身を呼ぶ（再帰）ことで、階乗を計算できる
+
+exercises:
+  - id: to_fahrenheit
+    title: 摂氏を華氏に変える
+    name: to_fahrenheit
+    compare: approx
+    cases:
+      - call: to_fahrenheit(0)
+        expected: 32.0
+      - call: to_fahrenheit(100)
+        expected: 212.0
+      - call: to_fahrenheit(-40)
+        expected: -40.0
+        hint: -40 度は摂氏と華氏で同じ値になる
+      - call: to_fahrenheit(36.5)
+        expected: 97.7
+    wrong_answers:
+      - name: 32 を足し忘れる
+        code: |
+          def to_fahrenheit(c):
+              return c * 9 / 5
+      - name: 足し算を先にしてしまう
+        code: |
+          def to_fahrenheit(c):
+              return (c + 32) * 9 / 5
+      - name: print して返さない
+        code: |
+          def to_fahrenheit(c):
+              print(c * 9 / 5 + 32)
+
+  - id: max_of_three
+    title: 3つの数のうち最大のもの
+    name: max_of_three
+    cases:
+      - call: max_of_three(1, 2, 3)
+        expected: 3
+      - call: max_of_three(3, 2, 1)
+        expected: 3
+      - call: max_of_three(2, 3, 1)
+        expected: 3
+      - call: max_of_three(5, 5, 1)
+        expected: 5
+        hint: 同じ値が2つあるときも正しく選べるか。> と >= の違いを見直す
+      - call: max_of_three(-7, -3, -5)
+        expected: -3
+    properties:
+      - name: 組み込みの max を使わずに if で書く
+        code: |
+          assert "max" not in max_of_three.__code__.co_names, "max() を使わずに、if で比べて書く"
+    wrong_answers:
+      - name: 同じ値があると間違える（> だけで比べる）
+        code: |
+          def max_of_three(a, b, c):
+              if a > b and a > c:
+                  return a
+              if b > a and b > c:
+                  return b
+              return c
+      - name: 2つしか比べない
+        code: |
+          def max_of_three(a, b, c):
+              if a > b:
+                  return a
+              return b
+      - name: 組み込みの max を使う
+        code: |
+          def max_of_three(a, b, c):
+              return max(a, b, c)
+
+  - id: greet
+    title: 既定値のある引数
+    name: greet
+    cases:
+      - call: greet("たろう")
+        expected: こんにちは、たろうさん
+        hint: greeting を省略したら「こんにちは」を使う
+      - call: greet("はなこ", "おはよう")
+        expected: おはよう、はなこさん
+      - call: greet("たろう", greeting="こんばんは")
+        expected: こんばんは、たろうさん
+    wrong_answers:
+      - name: 既定値を付けていない
+        code: |
+          def greet(name, greeting):
+              return greeting + "、" + name + "さん"
+      - name: 引数の順番を取り違える
+        code: |
+          def greet(name, greeting="こんにちは"):
+              return name + "、" + greeting + "さん"
+      - name: print して返さない
+        code: |
+          def greet(name, greeting="こんにちは"):
+              print(greeting + "、" + name + "さん")
+
+  - id: factorial
+    title: 階乗（再帰）
+    name: factorial
+    cases:
+      - call: factorial(0)
+        expected: 1
+        hint: 0! は 1 と決める。ここが再帰の止まるところになる
+      - call: factorial(1)
+        expected: 1
+      - call: factorial(5)
+        expected: 120
+      - call: factorial(10)
+        expected: 3628800
+    properties:
+      - name: 関数の中で factorial 自身を呼ぶ（再帰で書く）
+        code: |
+          assert "factorial" in factorial.__code__.co_names, "for や while ではなく、factorial の中で factorial を呼んで書く"
+    wrong_answers:
+      - name: 0 のときに 0 を返す
+        code: |
+          def factorial(n):
+              if n == 0:
+                  return 0
+              return n * factorial(n - 1)
+      - name: 止まる条件が n == 1 だけ（0 で止まらない）
+        code: |
+          def factorial(n):
+              if n == 1:
+                  return 1
+              return n * factorial(n - 1)
+      - name: for で書く（再帰を使わない）
+        code: |
+          def factorial(n):
+              result = 1
+              for i in range(1, n + 1):
+                  result = result * i
+              return result
