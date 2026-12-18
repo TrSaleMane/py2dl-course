@@ -63,7 +63,7 @@ lessons:
   - id: 10_linear_regression
     title: 線形回帰
     part: main
-    prerequisites: [07_matmul, 09_probability]
+    prerequisites: [07_matmul]
 
   - id: 11_loss
     title: 損失関数
