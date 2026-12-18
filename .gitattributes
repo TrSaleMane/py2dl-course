@@ -1,0 +1,2 @@
+# シェルスクリプトは Windows で clone しても LF のまま
+*.sh text eol=lf

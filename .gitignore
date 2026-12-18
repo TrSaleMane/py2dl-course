@@ -1,0 +1,29 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# エディター
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Jupyter（受講者版の notebooks/ はコミットする。チェックポイントと模範解答版はコミットしない）
+.ipynb_checkpoints/
+*.out.ipynb
+_solution_notebooks/
+
+# Claude Code の個人設定（公開しない）
+.claude/settings.local.json
+
+# 一時ファイル
+*.tmp
+*.bak
+scratch/
+.env

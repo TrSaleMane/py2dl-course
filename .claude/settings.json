@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "S=\"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/session-handoff.sh\"; [ -f \"$S\" ] && bash \"$S\"; exit 0",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
