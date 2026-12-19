@@ -1,5 +1,6 @@
-# 命題とカーネルの変更にはオーナーのレビューを求める。
-# private のあいだはブランチ保護が効かないので、強制にはならない（public にしてから main を保護する）。
+# 命題とカーネルの変更には、オーナーをレビューの依頼先にする。
+# main はルールセット protect-main で保護している（PR と CI の check が必須、削除と強制 push は禁止）。
+# 承認の数は 0 にしているので、ここでのレビューは必須にはならない（依頼が届くだけ）。
 lessons/**/challenge.yaml   @TrSaleMane
 curriculum.yaml             @TrSaleMane
 checker/                    @TrSaleMane
