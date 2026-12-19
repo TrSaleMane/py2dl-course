@@ -22,7 +22,7 @@
 
 ## 進行中
 
-- `claude/affectionate-gates-hi6xj3`：第4回 リストと辞書（命題・テキスト・模範解答・ノートブック）。PR はこのあと作る
+- `claude/affectionate-gates-hi6xj3`：第4回 リストと辞書（命題・テキスト・模範解答・ノートブック）（PR #11。マージ待ち）
 
 ## 次にやること
 
