@@ -1,0 +1,185 @@
+# 第4回 リストと辞書：命題（2026-12-19 に人間が確定）
+lesson: 04_lists_dicts
+title: リストと辞書
+prerequisites: [03_functions]
+objectives:
+  - リストを作り、添字（インデックス）で要素を取り出し、len で長さを求められる
+  - for でリストの要素を順に取り出し、合計・平均などを計算できる
+  - 空のリストに append で要素を足して、新しいリストを作れる
+  - 辞書にキーと値を入れ、in でキーがあるかを確かめながら数を数えられる
+
+exercises:
+  - id: mean
+    title: 平均を求める
+    name: mean
+    compare: approx
+    cases:
+      - call: mean([1, 2, 3])
+        expected: 2.0
+      - call: mean([5])
+        expected: 5.0
+      - call: mean([1, 2])
+        expected: 1.5
+        hint: 割り切れないときは小数になる。/ と // の違いを見直す
+      - call: mean([2, 4, 4, 4, 5, 5, 7, 9])
+        expected: 5.0
+        hint: 要素の数は決まっていない。len で数える
+      - call: mean([-1.5, 1.5, 3.0])
+        expected: 1.0
+    wrong_answers:
+      - name: 要素の数を決め打ちで割る
+        code: |
+          def mean(xs):
+              total = 0
+              for x in xs:
+                  total = total + x
+              return total / 3
+      - name: // で割って小数を切り捨てる
+        code: |
+          def mean(xs):
+              total = 0
+              for x in xs:
+                  total = total + x
+              return total // len(xs)
+      - name: 合計を返して割り忘れる
+        code: |
+          def mean(xs):
+              total = 0
+              for x in xs:
+                  total = total + x
+              return total
+
+  - id: positives
+    title: 正の数だけを取り出す
+    name: positives
+    cases:
+      - call: positives([3, -1, 4, -1, 5])
+        expected: [3, 4, 5]
+      - call: positives([0, -2, 7])
+        expected: [7]
+        hint: 0 は正の数ではない。> と >= の違いを見直す
+      - call: positives([-3, -2])
+        expected: []
+        hint: 1つも無いときは空のリスト [] を返す
+      - call: positives([])
+        expected: []
+    properties:
+      - name: 引数のリストを書き換えない
+        code: |
+          xs = [3, -1, 4]
+          positives(xs)
+          assert xs == [3, -1, 4], "引数のリストが書き換わっている。新しいリストを作って append する"
+    wrong_answers:
+      - name: 0 も入れてしまう（>= で比べる）
+        code: |
+          def positives(xs):
+              result = []
+              for x in xs:
+                  if x >= 0:
+                      result.append(x)
+              return result
+      - name: 個数を返す
+        code: |
+          def positives(xs):
+              count = 0
+              for x in xs:
+                  if x > 0:
+                      count = count + 1
+              return count
+      - name: 引数のリストから負の数を消してしまう
+        code: |
+          def positives(xs):
+              i = 0
+              while i < len(xs):
+                  if xs[i] <= 0:
+                      xs.pop(i)
+                  else:
+                      i = i + 1
+              return xs
+
+  - id: argmax
+    title: 最大の値の位置
+    name: argmax
+    cases:
+      - call: argmax([3, 1, 4, 1, 5])
+        expected: 4
+      - call: argmax([9, 2, 6])
+        expected: 0
+      - call: argmax([1, 5, 5, 2])
+        expected: 1
+        hint: 最大の値が2つ以上あるときは、最初の位置を返す
+      - call: argmax([-3, -1, -2])
+        expected: 1
+        hint: 全部が負の数でも正しく選べるか。比べる最初の値を 0 にしていないか
+      - call: argmax([0.1, 0.7, 0.2])
+        expected: 1
+    properties:
+      - name: 組み込みの max を使わずに書く
+        code: |
+          assert "max" not in argmax.__code__.co_names, "max() を使わずに、for と if で比べて書く"
+    wrong_answers:
+      - name: 位置ではなく最大の値を返す
+        code: |
+          def argmax(xs):
+              best = xs[0]
+              for x in xs:
+                  if x > best:
+                      best = x
+              return best
+      - name: 同じ値があると後ろの位置を返す（>= で比べる）
+        code: |
+          def argmax(xs):
+              best = 0
+              for i in range(len(xs)):
+                  if xs[i] >= xs[best]:
+                      best = i
+              return best
+      - name: 比べる最初の値を 0 にする
+        code: |
+          def argmax(xs):
+              best = 0
+              best_value = 0
+              for i in range(len(xs)):
+                  if xs[i] > best_value:
+                      best = i
+                      best_value = xs[i]
+              return best
+
+  - id: count_words
+    title: 単語の数を数える
+    name: count_words
+    cases:
+      - call: count_words(["りんご", "みかん", "りんご"])
+        expected: {"りんご": 2, "みかん": 1}
+      - call: count_words(["cat", "cat", "cat"])
+        expected: {"cat": 3}
+      - call: count_words([])
+        expected: {}
+        hint: 1つも無いときは空の辞書 {} を返す
+      - call: count_words(["a", "b", "c", "b"])
+        expected: {"a": 1, "b": 2, "c": 1}
+    wrong_answers:
+      - name: 数えずにいつも 1 を入れる
+        code: |
+          def count_words(words):
+              counts = {}
+              for w in words:
+                  counts[w] = 1
+              return counts
+      - name: 2回目からしか数えない（最初を 0 にする）
+        code: |
+          def count_words(words):
+              counts = {}
+              for w in words:
+                  if w in counts:
+                      counts[w] = counts[w] + 1
+                  else:
+                      counts[w] = 0
+              return counts
+      - name: 種類の数を返す
+        code: |
+          def count_words(words):
+              counts = {}
+              for w in words:
+                  counts[w] = 1
+              return len(counts)
