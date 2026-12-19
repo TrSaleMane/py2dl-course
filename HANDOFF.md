@@ -21,7 +21,7 @@
 
 ## 進行中
 
-- `claude/affectionate-gates-hi6xj3`：第5回のテキストに、クラスでよく出るエラーの読み方を足す（PR は作成中）
+- `claude/affectionate-gates-hi6xj3`：第5回のテキストに、クラスでよく出るエラーの読み方を足す（PR #14。マージ待ち）
 
 ## 次にやること
 
