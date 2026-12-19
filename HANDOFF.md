@@ -21,7 +21,7 @@
 
 ## 進行中
 
-- `claude/bold-edison-4sad2u`：CODEOWNERS のコメントを public 化・main の保護のあとの状態に直す（マージ待ち。PR 番号は GitHub の一覧で確かめる）
+- `claude/bold-edison-4sad2u`：CODEOWNERS のコメントを public 化・main の保護のあとの状態に直す（PR #10。マージ待ち）
 
 ## 次にやること
 
