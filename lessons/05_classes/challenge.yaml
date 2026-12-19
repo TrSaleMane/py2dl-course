@@ -1,0 +1,293 @@
+# 第5回 クラス：命題（2026-12-19 に人間が確定）
+lesson: 05_classes
+title: クラス
+prerequisites: [04_lists_dicts]
+objectives:
+  - class でクラスを定義し、そこからインスタンスを作れる
+  - __init__ と self を使って、インスタンスごとに属性（データ）を持たせられる
+  - メソッドを定義し、属性を読んだり書き換えたりできる
+  - 同じクラスから作ったインスタンスが、それぞれ別の値を持つことを説明できる
+
+exercises:
+  - id: rectangle
+    title: 長方形のクラス
+    name: Rectangle
+    cases:
+      - call: Rectangle(3, 4).width
+        expected: 3
+        hint: __init__ で受け取った値を self.width に入れる
+      - call: Rectangle(3, 4).height
+        expected: 4
+      - call: Rectangle(3, 4).area()
+        expected: 12
+      - call: Rectangle(2.5, 2).area()
+        expected: 5.0
+      - call: Rectangle(3, 4).perimeter()
+        expected: 14
+        hint: 周の長さは (横 + 縦) × 2
+    wrong_answers:
+      - name: 属性の名前が違う
+        code: |
+          class Rectangle:
+              def __init__(self, width, height):
+                  self.w = width
+                  self.h = height
+
+              def area(self):
+                  return self.w * self.h
+
+              def perimeter(self):
+                  return (self.w + self.h) * 2
+      - name: 周の長さを 2 倍し忘れる
+        code: |
+          class Rectangle:
+              def __init__(self, width, height):
+                  self.width = width
+                  self.height = height
+
+              def area(self):
+                  return self.width * self.height
+
+              def perimeter(self):
+                  return self.width + self.height
+      - name: area が print して返さない
+        code: |
+          class Rectangle:
+              def __init__(self, width, height):
+                  self.width = width
+                  self.height = height
+
+              def area(self):
+                  print(self.width * self.height)
+
+              def perimeter(self):
+                  return (self.width + self.height) * 2
+
+  - id: counter
+    title: 数を数えるクラス
+    name: Counter
+    cases:
+      - call: Counter().count
+        expected: 0
+        hint: 作ったばかりのときは count が 0
+    properties:
+      - name: increment で 1 ずつ増える
+        code: |
+          c = Counter()
+          c.increment()
+          c.increment()
+          c.increment()
+          assert c.count == 3, "increment を3回呼んだら count は 3 になる"
+      - name: reset で 0 に戻る
+        code: |
+          c = Counter()
+          c.increment()
+          c.increment()
+          c.reset()
+          assert c.count == 0, "reset を呼んだら count は 0 に戻る"
+          c.increment()
+          assert c.count == 1, "reset のあとも increment で 1 から数え直せる"
+      - name: インスタンスごとに別々に数える
+        code: |
+          a = Counter()
+          b = Counter()
+          a.increment()
+          a.increment()
+          b.increment()
+          assert a.count == 2 and b.count == 1, "2つの Counter が同じ count を共有している。self.count を使う"
+    wrong_answers:
+      - name: self を付けずに増やす（属性が変わらない）
+        code: |
+          class Counter:
+              def __init__(self):
+                  self.count = 0
+
+              def increment(self):
+                  count = self.count + 1
+
+              def reset(self):
+                  self.count = 0
+      - name: count をクラスで共有する
+        code: |
+          class Counter:
+              count = 0
+
+              def increment(self):
+                  Counter.count = Counter.count + 1
+
+              def reset(self):
+                  Counter.count = 0
+      - name: reset が 1 に戻す
+        code: |
+          class Counter:
+              def __init__(self):
+                  self.count = 0
+
+              def increment(self):
+                  self.count = self.count + 1
+
+              def reset(self):
+                  self.count = 1
+
+  - id: account
+    title: 銀行口座のクラス
+    name: Account
+    cases:
+      - call: Account("たろう").balance
+        expected: 0
+        hint: balance を省略したら 0 から始める
+      - call: Account("はなこ", 500).balance
+        expected: 500
+      - call: Account("はなこ", 500).owner
+        expected: はなこ
+      - call: Account("たろう", 100).withdraw(30)
+        expected: true
+      - call: Account("たろう", 100).withdraw(300)
+        expected: false
+        hint: 残高より多くは引き出せない。そのときは False を返す
+    properties:
+      - name: 預け入れと引き出しで残高が変わる
+        code: |
+          a = Account("たろう", 100)
+          a.deposit(50)
+          assert a.balance == 150, "deposit(50) のあと、残高 100 は 150 になる"
+          a.withdraw(30)
+          assert a.balance == 120, "withdraw(30) のあと、残高 150 は 120 になる"
+      - name: 引き出せないときは残高が変わらない
+        code: |
+          a = Account("たろう", 100)
+          a.withdraw(300)
+          assert a.balance == 100, "残高が足りないときは、引き出さずに残高をそのままにする"
+      - name: 残高ちょうどなら引き出せる
+        code: |
+          a = Account("たろう", 100)
+          assert a.withdraw(100) is True, "残高ちょうどの額は引き出せる。< と <= の違いを見直す"
+          assert a.balance == 0, "残高ちょうどを引き出したら残高は 0 になる"
+    wrong_answers:
+      - name: 残高が足りなくても引き出してしまう
+        code: |
+          class Account:
+              def __init__(self, owner, balance=0):
+                  self.owner = owner
+                  self.balance = balance
+
+              def deposit(self, amount):
+                  self.balance = self.balance + amount
+
+              def withdraw(self, amount):
+                  self.balance = self.balance - amount
+                  return True
+      - name: 預け入れで残高を置き換えてしまう
+        code: |
+          class Account:
+              def __init__(self, owner, balance=0):
+                  self.owner = owner
+                  self.balance = balance
+
+              def deposit(self, amount):
+                  self.balance = amount
+
+              def withdraw(self, amount):
+                  if amount > self.balance:
+                      return False
+                  self.balance = self.balance - amount
+                  return True
+      - name: 残高ちょうどを引き出せない（>= で比べる）
+        code: |
+          class Account:
+              def __init__(self, owner, balance=0):
+                  self.owner = owner
+                  self.balance = balance
+
+              def deposit(self, amount):
+                  self.balance = self.balance + amount
+
+              def withdraw(self, amount):
+                  if amount >= self.balance:
+                      return False
+                  self.balance = self.balance - amount
+                  return True
+      - name: balance に既定値が無い
+        code: |
+          class Account:
+              def __init__(self, owner, balance):
+                  self.owner = owner
+                  self.balance = balance
+
+              def deposit(self, amount):
+                  self.balance = self.balance + amount
+
+              def withdraw(self, amount):
+                  if amount > self.balance:
+                      return False
+                  self.balance = self.balance - amount
+                  return True
+
+  - id: line
+    title: 直線のクラス
+    name: Line
+    compare: approx
+    cases:
+      - call: Line(2, 1).predict(3)
+        expected: 7
+      - call: Line(2, 1).predict(0)
+        expected: 1
+        hint: x が 0 のときは切片 b になる
+      - call: Line(-0.5, 4).predict(2)
+        expected: 3
+      - call: Line(2, 1).predict_all([0, 1, 2, 3])
+        expected: [1, 3, 5, 7]
+      - call: Line(0.5, 0).predict_all([])
+        expected: []
+        hint: 空のリストを渡されたら空のリストを返す
+    properties:
+      - name: predict_all は引数のリストを書き換えない
+        code: |
+          xs = [0, 1, 2]
+          Line(2, 1).predict_all(xs)
+          assert xs == [0, 1, 2], "引数のリストが書き換わっている。新しいリストを作って append する"
+    wrong_answers:
+      - name: a と b を取り違える
+        code: |
+          class Line:
+              def __init__(self, a, b):
+                  self.a = a
+                  self.b = b
+
+              def predict(self, x):
+                  return self.b * x + self.a
+
+              def predict_all(self, xs):
+                  result = []
+                  for x in xs:
+                      result.append(self.predict(x))
+                  return result
+      - name: predict_all が最後の1つだけを返す
+        code: |
+          class Line:
+              def __init__(self, a, b):
+                  self.a = a
+                  self.b = b
+
+              def predict(self, x):
+                  return self.a * x + self.b
+
+              def predict_all(self, xs):
+                  y = 0
+                  for x in xs:
+                      y = self.predict(x)
+                  return y
+      - name: predict_all が引数のリストを書き換える
+        code: |
+          class Line:
+              def __init__(self, a, b):
+                  self.a = a
+                  self.b = b
+
+              def predict(self, x):
+                  return self.a * x + self.b
+
+              def predict_all(self, xs):
+                  for i in range(len(xs)):
+                      xs[i] = self.predict(xs[i])
+                  return xs
