@@ -1,0 +1,163 @@
+# 第2回 条件分岐とループ：命題（2026-12-19 に人間が確定）
+lesson: 02_control_flow
+title: 条件分岐とループ
+prerequisites: [01_variables]
+objectives:
+  - if・elif・else で、条件によって処理を分けられる
+  - 比較の演算子（== != < <= > >=）と and・or・not で条件を書ける
+  - for と range で決まった回数をくり返し、合計などを求められる
+  - while で、条件が成り立つあいだくり返せる
+
+exercises:
+  - id: grade
+    title: 点数から評価を決める
+    name: grade
+    cases:
+      - call: grade(95)
+        expected: A
+      - call: grade(80)
+        expected: A
+        hint: 80 点ちょうどは A。> と >= の違いを見直す
+      - call: grade(79)
+        expected: B
+      - call: grade(60)
+        expected: B
+      - call: grade(59)
+        expected: C
+      - call: grade(0)
+        expected: C
+    wrong_answers:
+      - name: 境目を > で比べる
+        code: |
+          def grade(score):
+              if score > 80:
+                  return "A"
+              elif score > 60:
+                  return "B"
+              else:
+                  return "C"
+      - name: 条件を調べる順番を逆にする
+        code: |
+          def grade(score):
+              if score >= 60:
+                  return "B"
+              elif score >= 80:
+                  return "A"
+              else:
+                  return "C"
+
+  - id: fizzbuzz
+    title: FizzBuzz
+    name: fizzbuzz
+    cases:
+      - call: fizzbuzz(3)
+        expected: Fizz
+      - call: fizzbuzz(5)
+        expected: Buzz
+      - call: fizzbuzz(15)
+        expected: FizzBuzz
+        hint: 15 は 3 でも 5 でも割り切れる。どの条件を先に調べるかを見直す
+      - call: fizzbuzz(7)
+        expected: "7"
+        hint: どれにも当たらないときは、数を文字列にして返す
+      - call: fizzbuzz(30)
+        expected: FizzBuzz
+    wrong_answers:
+      - name: 3 で割り切れるかを先に調べる
+        code: |
+          def fizzbuzz(n):
+              if n % 3 == 0:
+                  return "Fizz"
+              elif n % 5 == 0:
+                  return "Buzz"
+              elif n % 15 == 0:
+                  return "FizzBuzz"
+              else:
+                  return str(n)
+      - name: 数を文字列にしない
+        code: |
+          def fizzbuzz(n):
+              if n % 3 == 0 and n % 5 == 0:
+                  return "FizzBuzz"
+              elif n % 3 == 0:
+                  return "Fizz"
+              elif n % 5 == 0:
+                  return "Buzz"
+              else:
+                  return n
+
+  - id: sum_to
+    title: 1 から n までの合計
+    name: sum_to
+    cases:
+      - call: sum_to(1)
+        expected: 1
+      - call: sum_to(10)
+        expected: 55
+        hint: range(n) は 0 から n-1 まで。n を含めるには range の終わりを見直す
+      - call: sum_to(100)
+        expected: 5050
+      - call: sum_to(0)
+        expected: 0
+    properties:
+      - name: for でくり返して足す
+        code: |
+          assert "sum" not in sum_to.__code__.co_names, "sum() を使わずに、for で1つずつ足して書く"
+    wrong_answers:
+      - name: n を含めない（range(1, n)）
+        code: |
+          def sum_to(n):
+              total = 0
+              for i in range(1, n):
+                  total = total + i
+              return total
+      - name: 合計を 1 から始めてしまう
+        code: |
+          def sum_to(n):
+              total = 1
+              for i in range(1, n + 1):
+                  total = total + i
+              return total
+      - name: 組み込みの sum を使う
+        code: |
+          def sum_to(n):
+              return sum(range(n + 1))
+
+  - id: count_digits
+    title: 整数の桁数（while）
+    name: count_digits
+    cases:
+      - call: count_digits(7)
+        expected: 1
+      - call: count_digits(12345)
+        expected: 5
+      - call: count_digits(1000)
+        expected: 4
+      - call: count_digits(0)
+        expected: 1
+        hint: 0 も 1 桁の数である。while が1回も回らないときの答えを見直す
+    properties:
+      - name: 文字列に変えずに、// 10 をくり返して数える
+        code: |
+          assert "str" not in count_digits.__code__.co_names and "len" not in count_digits.__code__.co_names, "str() や len() を使わずに、while で 10 で割りながら数える"
+    wrong_answers:
+      - name: 0 のときに 0 を返す
+        code: |
+          def count_digits(n):
+              count = 0
+              while n > 0:
+                  n = n // 10
+                  count = count + 1
+              return count
+      - name: 10 ではなく 100 で割ってしまう
+        code: |
+          def count_digits(n):
+              count = 1
+              while n >= 10:
+                  n = n // 100
+                  count = count + 1
+              return count
+      - name: 文字列の長さで数える
+        code: |
+          def count_digits(n):
+              return len(str(n))

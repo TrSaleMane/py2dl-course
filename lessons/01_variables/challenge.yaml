@@ -1,0 +1,103 @@
+# 第1回 変数と型：命題（2026-12-19 に人間が確定）
+lesson: 01_variables
+title: 変数と型
+prerequisites: []
+objectives:
+  - 変数に値を入れ、その値を使って計算できる
+  - 整数（int）・小数（float）・文字列（str）・真偽値（bool）の違いを説明できる
+  - 算術の演算子（+ - * / // % **）を使い分けられる
+  - int()・str() で型を変換し、文字列を + でつなげられる
+
+exercises:
+  - id: triangle_area
+    title: 三角形の面積
+    name: triangle_area
+    compare: approx
+    cases:
+      - call: triangle_area(4, 3)
+        expected: 6.0
+      - call: triangle_area(5, 3)
+        expected: 7.5
+        hint: 割り算は / を使う。// は小数を切り捨ててしまう
+      - call: triangle_area(2.5, 4)
+        expected: 5.0
+    wrong_answers:
+      - name: 2 で割り忘れる
+        code: |
+          def triangle_area(base, height):
+              return base * height
+      - name: // で割って小数を切り捨てる
+        code: |
+          def triangle_area(base, height):
+              return base * height // 2
+      - name: 底辺と高さを足してしまう
+        code: |
+          def triangle_area(base, height):
+              return (base + height) / 2
+
+  - id: add_texts
+    title: 数字の文字列を足し算する
+    name: add_texts
+    cases:
+      - call: add_texts("3", "4")
+        expected: 7
+        hint: 文字列どうしの + はつなげるだけ。int() で整数に変えてから足す
+      - call: add_texts("100", "-25")
+        expected: 75
+      - call: add_texts("0", "0")
+        expected: 0
+    wrong_answers:
+      - name: 文字列のままつなげる
+        code: |
+          def add_texts(a, b):
+              return a + b
+      - name: float() で小数にしてしまう
+        code: |
+          def add_texts(a, b):
+              return float(a) + float(b)
+
+  - id: format_time
+    title: 秒を「○分○秒」にする
+    name: format_time
+    cases:
+      - call: format_time(125)
+        expected: 2分5秒
+      - call: format_time(60)
+        expected: 1分0秒
+      - call: format_time(59)
+        expected: 0分59秒
+      - call: format_time(3600)
+        expected: 60分0秒
+        hint: 分は // 60、秒は % 60 で求める
+    wrong_answers:
+      - name: / で割って小数になる
+        code: |
+          def format_time(seconds):
+              return str(seconds / 60) + "分" + str(seconds % 60) + "秒"
+      - name: 分と秒を取り違える
+        code: |
+          def format_time(seconds):
+              return str(seconds % 60) + "分" + str(seconds // 60) + "秒"
+
+  - id: is_even
+    title: 偶数かどうか
+    name: is_even
+    cases:
+      - call: is_even(4)
+        expected: true
+      - call: is_even(7)
+        expected: false
+      - call: is_even(0)
+        expected: true
+        hint: 0 は 2 で割り切れるので偶数である
+      - call: is_even(-3)
+        expected: false
+    wrong_answers:
+      - name: 余りをそのまま返す（真偽値でない）
+        code: |
+          def is_even(n):
+              return n % 2
+      - name: 奇数のときに True を返す
+        code: |
+          def is_even(n):
+              return n % 2 == 1
