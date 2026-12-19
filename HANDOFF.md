@@ -26,7 +26,7 @@
 
 ## 進行中
 
-- `claude/elegant-franklin-5e5f5l`：教材作成担当のスキルを追加（PR はこのブランチから作成。マージ待ち）
+- `claude/elegant-franklin-5e5f5l`：教材作成担当のスキルを追加（PR #6。マージ待ち）
 
 ## 次にやること
 
