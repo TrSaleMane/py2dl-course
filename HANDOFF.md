@@ -21,7 +21,7 @@
 
 ## 進行中
 
-- なし
+- `claude/affectionate-gates-hi6xj3`：第4回を Colab で確かめたことを書く（PR #12。マージ待ち）
 
 ## 次にやること
 
