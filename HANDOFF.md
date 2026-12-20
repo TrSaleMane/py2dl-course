@@ -14,7 +14,6 @@
 - ステップ1〜4は済み、ステップ5（残りの回を作る）が進行中（README.md の「進め方」）
 - できている回：第1回（01_variables）・第2回（02_control_flow）・第3回（03_functions）・第4回（04_lists_dicts）・第5回（05_classes）・第6回（06_numpy_arrays）
   - 第1回〜第6回は Colab で確かめた。直したのは3点：第2回の while の例の数（出力が紛れないように）、第1回の「演習の書き方」に本体が空のときの IndentationError の説明を足した、第5回にクラスでよく出るエラー3つの読み方を足した。第4回・第6回は直すもの無し
-  - 第6回の Colab の確認では、演習 relu のセルは実行されていない（✓ を確かめたのは square_all・min_max_scale・column_means・center）
   - 第1回・第2回・第4回・第5回・第6回の命題は、エージェントの叩き台を人間が確認して確定した（第6回は 2026-12-20）
 - 模範解答は `lessons/<回>/solutions/<演習ID>.py` にある。CI（`scripts/check_all.py`）が、模範解答が通ること・誤答が落ちることを確かめている。模範解答入りのノートブックは作っていない
 - 教材作成担当のスキル（`.claude/skills/lesson-author/SKILL.md`、ニックネーム「パイディ」）に沿って作業する
