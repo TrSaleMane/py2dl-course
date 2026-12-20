@@ -22,7 +22,7 @@
 
 ## 進行中
 
-- `claude/peaceful-fermi-fy1r9k`：第6回 NumPyの配列とブロードキャスト（命題・テキスト・模範解答・ノートブック）（PR #PRNUM。マージ待ち）
+- `claude/peaceful-fermi-fy1r9k`：第6回 NumPyの配列とブロードキャスト（命題・テキスト・模範解答・ノートブック）（PR #15。マージ待ち）
 
 ## 次にやること
 
