@@ -26,6 +26,34 @@ def test_none_means_missing_return(lessons_env):
     assert "return を書き忘れていないか" in res.failures[0].reason
 
 
+def test_none_shows_no_case_hint(lessons_env):
+    # hint は別の誤り（"ab" を文字列として扱えない）のためのもの。None のときには出さない
+    res = evaluate("00_sample/double", lambda x: None)
+    assert len(res.failures) == 3
+    assert all(f.hint is None for f in res.failures)
+    assert "ヒント" not in res.message()
+
+
+def test_properties_skipped_while_no_return(lessons_env):
+    # 雛形の pass のままなら、性質（入力を書き換えない）は合格に数えない
+    def normalize(x):
+        pass
+
+    res = evaluate("00_sample/normalize", normalize)
+    assert res.total == 2
+    assert len(res.failures) == 2
+    assert res.skipped == 1
+    msg = res.message()
+    assert msg.startswith("✗ 00_sample/normalize：2 件中 2 件が通らなかった")
+    assert "ほかの 1 件はまだ確かめていない" in msg
+
+
+def test_properties_counted_once_values_return(lessons_env):
+    res = evaluate("00_sample/normalize", lambda x: x / x.max())
+    assert res.total == 3
+    assert res.skipped == 0
+
+
 def test_exception_in_student_code(lessons_env):
     def double(x):
         raise RuntimeError("こわれた")

@@ -13,6 +13,9 @@ from .compare import _short, compare, type_name
 
 MAX_SHOWN = 5
 
+# 戻り値が None だったときの理由。この理由のケースには hint を付けない（hint は別の誤りのためのものなので）
+NO_RETURN = "値が返ってこなかった（None）。return を書き忘れていないか"
+
 _cache: dict[str, Challenge] = {}
 
 
@@ -29,6 +32,7 @@ class CheckResult:
     total: int
     failures: list[Failure] = field(default_factory=list)
     error: str | None = None  # 判定する前に止まった（コードが動かなかったなど）
+    skipped: int = 0  # 確かめなかった性質（properties）の数。値が返ってこないうちは数えない
 
     @property
     def passed(self) -> bool:
@@ -49,6 +53,8 @@ class CheckResult:
                 lines.append(f"    ヒント：{f.hint}")
         if len(self.failures) > MAX_SHOWN:
             lines.append(f"  ・ほかに {len(self.failures) - MAX_SHOWN} 件")
+        if self.skipped:
+            lines.append(f"  （値が返ってこないので、ほかの {self.skipped} 件はまだ確かめていない）")
         return "\n".join(lines)
 
 
@@ -124,12 +130,21 @@ def _base_namespace(challenge: Challenge) -> dict[str, Any]:
 
 def _run(challenge: Challenge, exercise: Exercise, obj: Any) -> CheckResult:
     base = _base_namespace(challenge)
-    total = len(exercise.cases) + len(exercise.properties)
-    result = CheckResult(exercise.full_id, total)
+    result = CheckResult(exercise.full_id, len(exercise.cases))
+    no_return = False
     for case in exercise.cases:
         reason = _run_case(case, base, exercise.name, obj)
-        if reason:
+        if reason == NO_RETURN:
+            no_return = True
+            result.failures.append(Failure(case.call, reason))
+        elif reason:
             result.failures.append(Failure(case.call, reason, case.hint))
+    # 値が返ってこない（雛形の pass のままなど）うちは、性質を確かめない。
+    # 「max() を使わない」のような性質は、何もしない関数でも満たしてしまい、合格に数えられるため
+    if no_return:
+        result.skipped = len(exercise.properties)
+        return result
+    result.total += len(exercise.properties)
     for prop in exercise.properties:
         reason = _run_property(prop.code, base, exercise.name, obj)
         if reason:
@@ -162,7 +177,7 @@ def _run_case(case: Case, base: dict[str, Any], name: str, obj: Any) -> str | No
     if case.raises is not None:
         return f"{case.raises} が出るはずが、{_short(actual)} が返ってきた"
     if actual is None and expected is not None:
-        return "値が返ってこなかった（None）。return を書き忘れていないか"
+        return NO_RETURN
     return compare(actual, expected, case.compare, case.rtol, case.atol)
 
 
