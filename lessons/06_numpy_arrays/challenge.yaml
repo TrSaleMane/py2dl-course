@@ -1,0 +1,185 @@
+# 第6回 NumPyの配列とブロードキャスト：命題（2026-12-20 に人間が確定）
+lesson: 06_numpy_arrays
+title: NumPyの配列とブロードキャスト
+prerequisites: [04_lists_dicts]
+objectives:
+  - np.array でリストから配列を作り、shape で形を調べられる
+  - 配列どうし・配列と数の四則演算が要素ごとに行われることを使い、for を使わずに計算できる
+  - sum・mean・max・min を、配列全体と axis を指定した行・列ごとに使い分けられる
+  - ブロードキャストで、2次元の配列から1次元の配列（列ごとの値）を引ける
+  - 比較で真偽値の配列を作り、条件に合う要素を置き換えた新しい配列を作れる
+setup: |
+  import numpy as np
+
+exercises:
+  - id: square_all
+    title: すべての要素を2乗する
+    name: square_all
+    cases:
+      - call: square_all([1, 2, 3])
+        expected_expr: np.array([1, 4, 9])
+        hint: np.array でリストを配列にしてから ** 2 する。リストのまま返していないか
+      - call: square_all([-2, 0, 5])
+        expected_expr: np.array([4, 0, 25])
+      - call: square_all([0.5, 1.5])
+        expected_expr: np.array([0.25, 2.25])
+      - call: square_all([[1, 2], [3, 4]])
+        expected_expr: np.array([[1, 4], [9, 16]])
+        hint: 2次元のリストでも、配列にすれば同じ書き方で全部の要素を2乗できる。for で1つずつ計算していないか
+    wrong_answers:
+      - name: リストのまま返す
+        code: |
+          def square_all(xs):
+              result = []
+              for x in xs:
+                  result.append(x ** 2)
+              return result
+      - name: 2乗ではなく2倍する
+        code: |
+          def square_all(xs):
+              return np.array(xs) * 2
+      - name: for で1つずつ2乗する（2次元で動かない）
+        code: |
+          def square_all(xs):
+              result = []
+              for x in xs:
+                  result.append(x ** 2)
+              return np.array(result)
+
+  - id: min_max_scale
+    title: 0から1の範囲にそろえる
+    name: min_max_scale
+    compare: approx
+    cases:
+      - call: min_max_scale(np.array([2.0, 4.0, 6.0]))
+        expected: [0.0, 0.5, 1.0]
+      - call: min_max_scale(np.array([10, 20, 15, 30]))
+        expected: [0.0, 0.5, 0.25, 1.0]
+        hint: いちばん小さい値が 0、いちばん大きい値が 1 になる
+      - call: min_max_scale(np.array([5, 3, 9]))
+        expected: [0.3333333333333333, 0.0, 1.0]
+        hint: 割る数は「最大 − 最小」。最大の値で割っていないか
+      - call: min_max_scale(np.array([-1.0, 1.0]))
+        expected: [0.0, 1.0]
+    properties:
+      - name: 引数の配列を書き換えない
+        code: |
+          x = np.array([2.0, 4.0, 6.0])
+          min_max_scale(x)
+          assert (x == np.array([2.0, 4.0, 6.0])).all(), "引数の配列が書き換わっている。x -= …… ではなく、新しい配列を作って返す"
+    wrong_answers:
+      - name: 最大の値で割るだけ
+        code: |
+          def min_max_scale(x):
+              return x / x.max()
+      - name: 最小を引かずに割る
+        code: |
+          def min_max_scale(x):
+              return x / (x.max() - x.min())
+      - name: 引数の配列を書き換える
+        code: |
+          def min_max_scale(x):
+              x -= x.min()
+              x /= x.max()
+              return x
+
+  - id: column_means
+    title: 列ごとの平均
+    name: column_means
+    compare: approx
+    cases:
+      - call: column_means(np.array([[1, 2, 3], [3, 4, 5]]))
+        expected: [2.0, 3.0, 4.0]
+      - call: column_means(np.array([[1.0, 10.0], [2.0, 20.0], [3.0, 30.0]]))
+        expected: [2.0, 20.0]
+        hint: 列ごと（縦の方向）に平均する。axis の指定を見直す
+      - call: column_means(np.array([[5, 7]]))
+        expected: [5.0, 7.0]
+        hint: 行が1つだけなら、その行がそのまま列ごとの平均になる
+    wrong_answers:
+      - name: 行ごとの平均を求める（axis=1）
+        code: |
+          def column_means(X):
+              return X.mean(axis=1)
+      - name: 全体の平均を1つだけ返す
+        code: |
+          def column_means(X):
+              return X.mean()
+      - name: 合計を返して割り忘れる
+        code: |
+          def column_means(X):
+              return X.sum(axis=0)
+
+  - id: center
+    title: 列ごとの平均を引く
+    name: center
+    compare: approx
+    cases:
+      - call: center(np.array([[1, 2], [3, 6]]))
+        expected: [[-1.0, -2.0], [1.0, 2.0]]
+      - call: center(np.array([[1.0, 10.0, 0.0], [2.0, 20.0, 0.0], [3.0, 30.0, 0.0]]))
+        expected: [[-1.0, -10.0, 0.0], [0.0, 0.0, 0.0], [1.0, 10.0, 0.0]]
+        hint: 引くのは列ごとの平均（形は列の数と同じ1次元）。行ごとの平均や全体の平均を引いていないか
+    properties:
+      - name: 引いたあとの列ごとの平均が 0 になる
+        code: |
+          rng = np.random.default_rng(0)
+          X = rng.normal(5.0, 2.0, size=(6, 4))
+          C = center(X)
+          assert C.shape == (6, 4), "形が変わっている。元の配列と同じ形で返す"
+          assert np.allclose(C.mean(axis=0), 0.0), "引いたあとの列ごとの平均が 0 になっていない"
+      - name: 引数の配列を書き換えない
+        code: |
+          X = np.array([[1.0, 2.0], [3.0, 6.0]])
+          center(X)
+          assert (X == np.array([[1.0, 2.0], [3.0, 6.0]])).all(), "引数の配列が書き換わっている。X -= …… ではなく、新しい配列を作って返す"
+    wrong_answers:
+      - name: 全体の平均を引く
+        code: |
+          def center(X):
+              return X - X.mean()
+      - name: 行ごとの平均を引く（axis=1）
+        code: |
+          def center(X):
+              return X - X.mean(axis=1)
+      - name: 引数の配列を書き換える
+        code: |
+          def center(X):
+              X -= X.mean(axis=0)
+              return X
+
+  - id: relu
+    title: 負の数を 0 にする
+    name: relu
+    cases:
+      - call: relu(np.array([-2, -1, 0, 1, 2]))
+        expected_expr: np.array([0, 0, 0, 1, 2])
+      - call: relu(np.array([0.5, -0.5, 3.0]))
+        expected_expr: np.array([0.5, 0.0, 3.0])
+        hint: 負の数は 0 に、0 以上の数はそのままにする。絶対値にしていないか
+      - call: relu(np.array([[1, -1], [-3, 4]]))
+        expected_expr: np.array([[1, 0], [0, 4]])
+        hint: 2次元の配列でも同じ書き方で動くように、for を使わずに書く
+      - call: relu(np.array([-1, 2, -3]))
+        expected_expr: np.array([0, 2, 0])
+        hint: 負の数を取り除くのではなく 0 に置き換える。形（要素の数）は元のままになる
+    properties:
+      - name: 引数の配列を書き換えない
+        code: |
+          x = np.array([-2.0, 1.0, -3.0])
+          relu(x)
+          assert (x == np.array([-2.0, 1.0, -3.0])).all(), "引数の配列が書き換わっている。x[x < 0] = 0 は元の配列を変える。新しい配列を作って返す"
+    wrong_answers:
+      - name: 絶対値にする
+        code: |
+          def relu(x):
+              return np.abs(x)
+      - name: 正の数だけを取り出す（形が変わる）
+        code: |
+          def relu(x):
+              return x[x > 0]
+      - name: 引数の配列を書き換える
+        code: |
+          def relu(x):
+              x[x < 0] = 0
+              return x
