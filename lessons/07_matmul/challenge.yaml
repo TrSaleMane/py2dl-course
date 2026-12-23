@@ -1,0 +1,175 @@
+# 第7回 行列の積：命題（2026-12-23 に人間が確定）
+lesson: 07_matmul
+title: 行列の積
+prerequisites: [06_numpy_arrays]
+objectives:
+  - 内積を「同じ位置どうしをかけて足す」計算として説明でき、@ で求められる
+  - 2つの行列の形から、積が計算できるかどうかと、結果の形を判断できる
+  - 行列の積の各要素が、左の行と右の列の内積であることを使い、for で計算を書ける
+  - データの行列と重みの積で、すべてのデータの予測値をまとめて計算できる
+  - 転置（.T）で行と列を入れ替え、積が計算できるように形を合わせられる
+setup: |
+  import numpy as np
+
+exercises:
+  - id: dot
+    title: 内積
+    name: dot
+    compare: approx
+    cases:
+      - call: dot(np.array([1, 2, 3]), np.array([4, 5, 6]))
+        expected: 32
+        hint: 1*4 + 2*5 + 3*6 = 32。かけただけで、足し忘れていないか
+      - call: dot(np.array([1.0, 0.5]), np.array([2.0, 4.0]))
+        expected: 4.0
+      - call: dot(np.array([1, 2]), np.array([2, -1]))
+        expected: 0
+        hint: 負の数があっても、そのままかけて足す
+    wrong_answers:
+      - name: 要素ごとにかけるだけで足さない
+        code: |
+          def dot(a, b):
+              return a * b
+      - name: それぞれの合計どうしをかける
+        code: |
+          def dot(a, b):
+              return a.sum() * b.sum()
+      - name: かけずに足す
+        code: |
+          def dot(a, b):
+              return (a + b).sum()
+
+  - id: can_matmul
+    title: 積が計算できる形か
+    name: can_matmul
+    cases:
+      - call: can_matmul(np.zeros((2, 3)), np.zeros((3, 4)))
+        expected: true
+        hint: 左の列の数と右の行の数が同じなら計算できる
+      - call: can_matmul(np.zeros((2, 3)), np.zeros((2, 3)))
+        expected: false
+        hint: 形が同じでも、左の列の数（3）と右の行の数（2）が違うので計算できない
+      - call: can_matmul(np.zeros((3, 4)), np.zeros((2, 3)))
+        expected: false
+        hint: 左右の順番を入れ替えると、計算できるかどうかも変わる
+      - call: can_matmul(np.zeros((2, 2)), np.zeros((2, 2)))
+        expected: true
+    wrong_answers:
+      - name: 形が同じかどうかを見る
+        code: |
+          def can_matmul(A, B):
+              return A.shape == B.shape
+      - name: 左の行の数と右の列の数を比べる
+        code: |
+          def can_matmul(A, B):
+              return A.shape[0] == B.shape[1]
+      - name: 列の数どうしを比べる
+        code: |
+          def can_matmul(A, B):
+              return A.shape[1] == B.shape[1]
+
+  - id: matmul
+    title: 行列の積を for で書く
+    name: matmul
+    compare: approx
+    cases:
+      - call: matmul(np.array([[1, 2], [3, 4]]), np.array([[5, 6], [7, 8]]))
+        expected: [[19, 22], [43, 50]]
+        hint: 左上は、A の 0 行目 [1, 2] と B の 0 列目 [5, 7] の内積で 19。要素ごとにかけていないか
+      - call: matmul(np.array([[1, 2, 3]]), np.array([[1], [2], [3]]))
+        expected: [[14]]
+        hint: 1行3列と3行1列の積は1行1列。2次元の配列で返す
+      - call: matmul(np.array([[1, 0, 2], [0, 1, 1]]), np.array([[1, 2], [3, 4], [5, 6]]))
+        expected: [[11, 14], [8, 10]]
+      - call: matmul(np.array([[0.5, 1.0]]), np.array([[2.0, 4.0, 6.0], [1.0, 1.0, 1.0]]))
+        expected: [[2.0, 3.0, 4.0]]
+        hint: 結果の形は（A の行の数, B の列の数）。小数が切り捨てられていないか
+    properties:
+      - name: "@ と同じ結果になる"
+        code: |
+          rng = np.random.default_rng(0)
+          A = rng.normal(size=(4, 3))
+          B = rng.normal(size=(3, 5))
+          C = matmul(A, B)
+          assert np.shape(C) == (4, 5), "結果の形が（A の行の数, B の列の数）になっていない"
+          assert np.allclose(C, A @ B), "A @ B の結果と合わない"
+    wrong_answers:
+      - name: 要素ごとにかける
+        code: |
+          def matmul(A, B):
+              return A * B
+      - name: 左右を逆にかける
+        code: |
+          def matmul(A, B):
+              return B @ A
+      - name: 結果の行と列が入れ替わっている
+        code: |
+          def matmul(A, B):
+              return (A @ B).T
+      - name: 結果を整数の配列に入れて小数を切り捨てる
+        code: |
+          def matmul(A, B):
+              C = np.zeros((A.shape[0], B.shape[1]), dtype=int)
+              for i in range(A.shape[0]):
+                  for j in range(B.shape[1]):
+                      C[i, j] = (A[i] * B[:, j]).sum()
+              return C
+
+  - id: predict
+    title: 全員の予測値をまとめて計算する
+    name: predict
+    compare: approx
+    cases:
+      - call: predict(np.array([[1, 2], [3, 4], [5, 6]]), np.array([10, 1]), 5)
+        expected: [17, 39, 61]
+        hint: 1件目は 1*10 + 2*1 + 5 = 17。重みをかけて足し、最後に b を足す
+      - call: predict(np.array([[1.0, 2.0], [3.0, 4.0]]), np.array([0.5, -1.0]), 0.0)
+        expected: [-1.5, -2.5]
+        hint: 行と列の数が同じときは、左右を逆にかけてもエラーにならない。X を左に置く
+      - call: predict(np.array([[2, 0, 1]]), np.array([1, 5, 3]), -1)
+        expected: [4]
+        hint: データが1件でも、結果は1次元の配列になる
+    wrong_answers:
+      - name: b を足し忘れる
+        code: |
+          def predict(X, w, b):
+              return X @ w
+      - name: 左右を逆にかける
+        code: |
+          def predict(X, w, b):
+              return w @ X + b
+      - name: 重みをかけただけで足さない
+        code: |
+          def predict(X, w, b):
+              return X * w + b
+      - name: b を列の数だけ足してしまう
+        code: |
+          def predict(X, w, b):
+              return (X * w + b).sum(axis=1)
+
+  - id: column_dots
+    title: 転置して列ごとの内積を求める
+    name: column_dots
+    compare: approx
+    cases:
+      - call: column_dots(np.array([[1, 2], [3, 4], [5, 6]]), np.array([1, 0, 2]))
+        expected: [11, 14]
+        hint: X の形は (3, 2)、y の形は (3,)。X を転置すると (2, 3) になり、積が計算できる
+      - call: column_dots(np.array([[1, 2], [3, 4]]), np.array([1, 10]))
+        expected: [31, 42]
+        hint: 0 列目 [1, 3] と y の内積で 31。行ごとの内積になっていないか
+      - call: column_dots(np.array([[1.0, 0.0, -1.0], [2.0, 0.5, 1.0]]), np.array([2.0, 4.0]))
+        expected: [10.0, 2.0, 2.0]
+    wrong_answers:
+      - name: 転置しない（行ごとの内積になる）
+        code: |
+          def column_dots(X, y):
+              return X @ y
+      - name: 列ごとの合計に y の合計をかける
+        code: |
+          def column_dots(X, y):
+              return X.sum(axis=0) * y.sum()
+      - name: 転置して要素ごとにかけるだけで足さない
+        code: |
+          def column_dots(X, y):
+              return X.T * y
