@@ -23,7 +23,7 @@
 
 ## 進行中
 
-- ブランチ `claude/focused-gauss-vikbvc`：第8回。PR を作るところ
+- PR #22（ブランチ `claude/focused-gauss-vikbvc`）：第8回の命題・テキスト・模範解答。マージ待ち
 
 ## 次にやること
 
