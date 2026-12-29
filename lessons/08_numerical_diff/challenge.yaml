@@ -1,0 +1,268 @@
+# 第8回 微分を数値で求める：命題（2026-12-29 に人間が確定）
+lesson: 08_numerical_diff
+title: 微分を数値で求める
+prerequisites: [06_numpy_arrays]
+objectives:
+  - 関数を引数として受け取る関数を書き、2点の間の変化の割合を求められる
+  - 微分を「ごく狭い幅での変化の割合」として説明でき、中心差分で数値として求められる
+  - 差分の幅 h は、大きすぎても小さすぎても誤差が増えることを説明できる
+  - 複数の値を受け取る関数について、1つの要素だけを動かして偏微分を求められる
+  - すべての要素の偏微分を並べた勾配を求め、手で計算した勾配が正しいかを確かめられる
+setup: |
+  import numpy as np
+
+  def line(x):
+      return 3 * x + 1
+
+  def square(x):
+      return x ** 2
+
+  def cube(x):
+      return x ** 3
+
+  def sum_squares(x):
+      return (x ** 2).sum()
+
+  def mix(x):
+      return x[0] ** 2 + 3 * x[0] * x[1]
+
+exercises:
+  - id: slope
+    title: 変化の割合
+    name: slope
+    compare: approx
+    cases:
+      - call: slope(line, 0, 5)
+        expected: 3.0
+        hint: 直線 3x + 1 の変化の割合は、どこでも 3。分子と分母が逆になっていないか
+      - call: slope(square, 1, 3)
+        expected: 4.0
+        hint: (3**2 - 1**2) / (3 - 1) = 4。f の値の差を、x の差で割る
+      - call: slope(cube, -1, 2)
+        expected: 3.0
+        hint: (8 - (-1)) / (2 - (-1)) = 3
+      - call: slope(square, -2, 0)
+        expected: -2.0
+        hint: 値が減っていくときは、変化の割合は負になる。絶対値にしていないか
+    wrong_answers:
+      - name: x の差で割らない
+        code: |
+          def slope(f, a, b):
+              return f(b) - f(a)
+      - name: 分子と分母が逆
+        code: |
+          def slope(f, a, b):
+              return (b - a) / (f(b) - f(a))
+      - name: x の差を f に渡す
+        code: |
+          def slope(f, a, b):
+              return f(b - a) / (b - a)
+      - name: 絶対値にする
+        code: |
+          def slope(f, a, b):
+              return abs(f(b) - f(a)) / (b - a)
+
+  - id: numerical_diff
+    title: 中心差分で微分を求める
+    name: numerical_diff
+    compare: approx
+    rtol: 1.0e-6
+    atol: 1.0e-6
+    cases:
+      - call: numerical_diff(square, 3)
+        expected: 6.0
+        hint: x の両側に h ずつ動かした、f(x + h) と f(x - h) の差を使う。動いた幅は h ではなく 2 * h
+      - call: numerical_diff(cube, 2)
+        expected: 12.0
+        hint: h が大きすぎると、正しい値から離れる。h = 1e-4 にする
+      - call: numerical_diff(square, 0)
+        expected: 0.0
+        hint: 谷の底では傾きが 0 になる。f(x + h) と f(x) の差（片側だけ）を使っていないか
+      - call: numerical_diff(cube, -1)
+        expected: 3.0
+      - call: numerical_diff(line, 5)
+        expected: 3.0
+        hint: 直線の傾きはどこでも同じ。2 * h で割るときは、(2 * h) とかっこでくくる
+    wrong_answers:
+      - name: 片側だけの差（前進差分）を使う
+        code: |
+          def numerical_diff(f, x):
+              h = 1e-4
+              return (f(x + h) - f(x)) / h
+      - name: 2h ではなく h で割る
+        code: |
+          def numerical_diff(f, x):
+              h = 1e-4
+              return (f(x + h) - f(x - h)) / h
+      - name: 2 * h をかっこでくくらない
+        code: |
+          def numerical_diff(f, x):
+              h = 1e-4
+              return (f(x + h) - f(x - h)) / 2 * h
+      - name: h が大きすぎる
+        code: |
+          def numerical_diff(f, x):
+              h = 0.1
+              return (f(x + h) - f(x - h)) / (2 * h)
+      - name: h が小さすぎて差が消える
+        code: |
+          def numerical_diff(f, x):
+              h = 1e-20
+              return (f(x + h) - f(x - h)) / (2 * h)
+
+  - id: partial_diff
+    title: 1つの要素についての偏微分
+    name: partial_diff
+    compare: approx
+    rtol: 1.0e-6
+    atol: 1.0e-6
+    cases:
+      - call: partial_diff(mix, np.array([1.0, 2.0]), 0)
+        expected: 8.0
+        hint: 動かすのは 0 番目の要素だけ。ほかの要素も一緒に動かしていないか
+      - call: partial_diff(mix, np.array([1.0, 2.0]), 1)
+        expected: 3.0
+        hint: 動かすのは i 番目の要素。いつも 0 番目を動かしていないか
+      - call: partial_diff(sum_squares, np.array([3, 4]), 1)
+        expected: 8.0
+        hint: 整数の配列に 1e-4 を足して入れると、小数が切り捨てられて動かない。astype(float) で小数の配列にしてから動かす
+      - call: partial_diff(sum_squares, np.array([1.0, 0.0, -2.0]), 2)
+        expected: -4.0
+    properties:
+      - name: 引数の配列を書き換えない
+        code: |
+          x = np.array([1.0, 2.0])
+          partial_diff(mix, x, 0)
+          assert (x == np.array([1.0, 2.0])).all(), "引数の配列が書き換わっている。写しを作って、写しのほうを動かす"
+    wrong_answers:
+      - name: すべての要素を一緒に動かす
+        code: |
+          def partial_diff(f, x, i):
+              h = 1e-4
+              return (f(x + h) - f(x - h)) / (2 * h)
+      - name: いつも 0 番目を動かす
+        code: |
+          def partial_diff(f, x, i):
+              h = 1e-4
+              p = x.astype(float)
+              m = x.astype(float)
+              p[0] += h
+              m[0] -= h
+              return (f(p) - f(m)) / (2 * h)
+      - name: 整数の配列のまま動かす（小数が切り捨てられる）
+        code: |
+          def partial_diff(f, x, i):
+              h = 1e-4
+              p = x.copy()
+              m = x.copy()
+              p[i] = x[i] + h
+              m[i] = x[i] - h
+              return (f(p) - f(m)) / (2 * h)
+      - name: 引数の配列を書き換える
+        code: |
+          def partial_diff(f, x, i):
+              h = 1e-4
+              if x.dtype != float:
+                  x = x.astype(float)
+              x[i] += h
+              up = f(x)
+              x[i] -= 2 * h
+              down = f(x)
+              return (up - down) / (2 * h)
+
+  - id: numerical_gradient
+    title: 勾配をまとめて求める
+    name: numerical_gradient
+    compare: approx
+    rtol: 1.0e-6
+    atol: 1.0e-6
+    cases:
+      - call: numerical_gradient(mix, np.array([1.0, 2.0]))
+        expected: [8.0, 3.0]
+        hint: 0 番目の偏微分と 1 番目の偏微分を、順に並べた配列にする
+      - call: numerical_gradient(sum_squares, np.array([3, 4]))
+        expected: [6.0, 8.0]
+        hint: 結果を入れる配列も小数にする。整数の配列に入れると、小数が切り捨てられる
+      - call: numerical_gradient(sum_squares, np.array([1.0, 0.0, -2.0]))
+        expected: [2.0, 0.0, -4.0]
+        hint: 要素の数が変わっても動くように、くり返す回数は len(x) から決める
+    properties:
+      - name: 引数の配列を書き換えない
+        code: |
+          x = np.array([1.0, 2.0])
+          numerical_gradient(mix, x)
+          assert (x == np.array([1.0, 2.0])).all(), "引数の配列が書き換わっている。写しを作って、写しのほうを動かす"
+    wrong_answers:
+      - name: 偏微分の合計を1つだけ返す
+        code: |
+          def numerical_gradient(f, x):
+              total = 0.0
+              for i in range(len(x)):
+                  total += partial_diff(f, x, i)
+              return total
+      - name: 要素の数を 2 に決めつける
+        code: |
+          def numerical_gradient(f, x):
+              return np.array([partial_diff(f, x, 0), partial_diff(f, x, 1)])
+      - name: 整数の配列に入れて小数を切り捨てる
+        code: |
+          def numerical_gradient(f, x):
+              grad = x.copy()
+              for i in range(len(x)):
+                  grad[i] = partial_diff(f, x, i)
+              return grad
+      - name: 動かした要素を元に戻さずに次へ進む
+        code: |
+          def numerical_gradient(f, x):
+              h = 1e-4
+              p = x.astype(float)
+              m = x.astype(float)
+              grad = []
+              for i in range(len(x)):
+                  p[i] += h
+                  m[i] -= h
+                  grad.append((f(p) - f(m)) / (2 * h))
+              return np.array(grad)
+
+  - id: gradient_matches
+    title: 手で計算した勾配を確かめる
+    name: gradient_matches
+    cases:
+      - call: gradient_matches(sum_squares, np.array([3.0, 4.0]), np.array([6.0, 8.0]))
+        expected: true
+        hint: 数値で求めた勾配には、わずかな誤差がある。== で比べず、差が 1e-5 より小さいかを見る
+      - call: gradient_matches(mix, np.array([1.0, 2.0]), np.array([8.0, 3.0]))
+        expected: true
+      - call: gradient_matches(mix, np.array([1.0, 2.0]), np.array([8.0, 2.0]))
+        expected: false
+        hint: 1つでも違う要素があれば False。0 番目の要素だけを見ていないか
+      - call: gradient_matches(sum_squares, np.array([3.0, 4.0]), np.array([7.0, 9.0]))
+        expected: false
+        hint: 差が負になることもある。絶対値にしてから比べる
+      - call: gradient_matches(sum_squares, np.array([3.0, 4.0]), np.array([5.0, 9.0]))
+        expected: false
+        hint: 差を足すと、+1 と -1 が打ち消し合って 0 になる。足す前に絶対値にする
+      - call: gradient_matches(sum_squares, np.array([3.0, 4.0]), np.array([6.001, 8.0]))
+        expected: false
+        hint: 差が 0.001 あるので、一致とはみなさない。比べる値は 1e-5
+    wrong_answers:
+      - name: == で比べる
+        code: |
+          def gradient_matches(f, x, grad):
+              return bool((numerical_gradient(f, x) == grad).all())
+      - name: 絶対値にしない
+        code: |
+          def gradient_matches(f, x, grad):
+              return bool((numerical_gradient(f, x) - grad).max() < 1e-5)
+      - name: 差を足してから比べる
+        code: |
+          def gradient_matches(f, x, grad):
+              return bool(abs((numerical_gradient(f, x) - grad).sum()) < 1e-5)
+      - name: 1つでも合っていれば True にする
+        code: |
+          def gradient_matches(f, x, grad):
+              return bool(np.abs(numerical_gradient(f, x) - grad).min() < 1e-5)
+      - name: 許す差が大きすぎる
+        code: |
+          def gradient_matches(f, x, grad):
+              return bool(np.abs(numerical_gradient(f, x) - grad).max() < 0.1)
