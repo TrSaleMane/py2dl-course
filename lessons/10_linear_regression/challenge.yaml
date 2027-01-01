@@ -1,0 +1,215 @@
+# 第10回 線形回帰：命題（2027-01-01 に人間が確定）
+lesson: 10_linear_regression
+title: 線形回帰
+prerequisites: [07_matmul]
+objectives:
+  - データに 1 の列を足し、切片（バイアス）も重みの1つとして、予測を行列の積1つで書ける
+  - 予測と正解の差（残差）の2乗の合計で、直線の当てはまりの悪さを測れる
+  - 正規方程式を連立方程式として解き、残差の2乗の合計がいちばん小さくなる重みを求められる
+  - 学習用のデータで求めた重みを使って、新しいデータの予測ができる
+  - 決定係数で、いつも平均を答える予測と比べた当てはまりのよさを評価できる
+setup: |
+  import numpy as np
+
+exercises:
+  - id: add_ones
+    title: 1 の列を足す
+    name: add_ones
+    compare: approx
+    cases:
+      - call: add_ones(np.array([[2], [3], [4]]))
+        expected: [[1, 2], [1, 3], [1, 4]]
+        hint: いちばん左に 1 の列を足す。行の数は変わらず、列の数が1つ増える
+      - call: add_ones(np.array([[5.0, 6.0], [7.0, 8.0]]))
+        expected: [[1.0, 5.0, 6.0], [1.0, 7.0, 8.0]]
+        hint: 足すのは行ではなく列。元の値はそのまま残す
+      - call: add_ones(np.array([[0.5, -1.0, 2.0]]))
+        expected: [[1.0, 0.5, -1.0, 2.0]]
+        hint: 行の数と列の数が変わっても動くように、X.shape から大きさを決める
+    wrong_answers:
+      - name: 1 の列を右に足す
+        code: |
+          def add_ones(X):
+              Z = np.ones((X.shape[0], X.shape[1] + 1))
+              Z[:, :-1] = X
+              return Z
+      - name: 列ではなく行を足す
+        code: |
+          def add_ones(X):
+              Z = np.ones((X.shape[0] + 1, X.shape[1]))
+              Z[1:, :] = X
+              return Z
+      - name: 列を足さずに、すべての要素に 1 を足す
+        code: |
+          def add_ones(X):
+              return X + 1
+      - name: 0 の列を足す
+        code: |
+          def add_ones(X):
+              Z = np.zeros((X.shape[0], X.shape[1] + 1))
+              Z[:, 1:] = X
+              return Z
+
+  - id: squared_error_sum
+    title: 残差の2乗の合計
+    name: squared_error_sum
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: squared_error_sum(np.array([[1, 0], [1, 1], [1, 2]]), np.array([1, 3, 5]), np.array([1, 2]))
+        expected: 0.0
+        hint: 直線 1 + 2x は3つの点をすべて通るので、残差はどれも 0
+      - call: squared_error_sum(np.array([[1, 0], [1, 1], [1, 2]]), np.array([1, 0, 4]), np.array([0, 1]))
+        expected: 6.0
+        hint: 予測は 0、1、2 で、残差は 1、-1、2。2乗して足すと 1 + 1 + 4 = 6
+      - call: squared_error_sum(np.array([[1, 0], [1, 1], [1, 2]]), np.array([0, 2, 1]), np.array([0.5, 0.5]))
+        expected: 1.5
+        hint: 残差は -0.5、1、-0.5。足す前に2乗する
+    wrong_answers:
+      - name: 2乗せずに足す（打ち消し合う）
+        code: |
+          def squared_error_sum(A, y, w):
+              return (y - A @ w).sum()
+      - name: 足してから2乗する
+        code: |
+          def squared_error_sum(A, y, w):
+              return (y - A @ w).sum() ** 2
+      - name: 2乗の代わりに絶対値を使う
+        code: |
+          def squared_error_sum(A, y, w):
+              return np.abs(y - A @ w).sum()
+      - name: 合計ではなく平均をとる
+        code: |
+          def squared_error_sum(A, y, w):
+              return ((y - A @ w) ** 2).mean()
+      - name: 2乗した配列のまま返す
+        code: |
+          def squared_error_sum(A, y, w):
+              return (y - A @ w) ** 2
+
+  - id: fit
+    title: 正規方程式で重みを求める
+    name: fit
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: fit(np.array([[1, 0], [1, 1], [1, 2]]), np.array([1, 3, 5]))
+        expected: [1.0, 2.0]
+        hint: 3つの点は直線 1 + 2x の上にある。A.T @ A と A.T @ y を作り、連立方程式として解く
+      - call: fit(np.array([[1, 0], [1, 1], [1, 2]]), np.array([0, 2, 1]))
+        expected: [0.5, 0.5]
+        hint: 3つの点は1本の直線に乗らない。はじめの2点だけでなく、すべての点を使う
+      - call: fit(np.array([[1, 0, 0], [1, 1, 0], [1, 0, 1], [1, 1, 1]]), np.array([2, 2, -3, 1]))
+        expected: [1.0, 2.0, -3.0]
+        hint: 重みの数は A の列の数と同じ。列が3つでも、同じ式で求められる
+    properties:
+      - name: 重みを少し動かすと、残差の2乗の合計が増える
+        code: |
+          A = np.array([[1.0, 1.0], [1.0, 2.0], [1.0, 4.0], [1.0, 7.0]])
+          y = np.array([3.0, 2.0, 6.0, 8.0])
+          w = fit(A, y)
+          best = ((y - A @ w) ** 2).sum()
+          for d in [[0.01, 0.0], [-0.01, 0.0], [0.0, 0.01], [0.0, -0.01]]:
+              moved = ((y - A @ (w + np.array(d))) ** 2).sum()
+              assert best < moved, "残差の2乗の合計が、いちばん小さくなっていない"
+    wrong_answers:
+      - name: 連立方程式を解かずに A.T @ y を返す
+        code: |
+          def fit(A, y):
+              return A.T @ y
+      - name: はじめの点だけを通る直線を求める
+        code: |
+          def fit(A, y):
+              k = A.shape[1]
+              return np.linalg.solve(A[:k], y[:k])
+      - name: 逆行列の代わりに、要素ごとに割る
+        code: |
+          def fit(A, y):
+              return (1 / (A.T @ A)) @ (A.T @ y)
+      - name: 重みの順番が逆
+        code: |
+          def fit(A, y):
+              return np.linalg.solve(A.T @ A, A.T @ y)[::-1]
+      - name: 切片を 0 に決めつける
+        code: |
+          def fit(A, y):
+              B = A[:, 1:]
+              w = np.zeros(A.shape[1])
+              w[1:] = np.linalg.solve(B.T @ B, B.T @ y)
+              return w
+
+  - id: fit_predict
+    title: 新しいデータを予測する
+    name: fit_predict
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: fit_predict(np.array([[0], [1], [2]]), np.array([0, 2, 1]), np.array([[3], [10]]))
+        expected: [2.0, 5.5]
+        hint: 求まる直線は 0.5 + 0.5x。学習用のデータにも新しいデータにも、1 の列を足す
+      - call: fit_predict(np.array([[0, 0], [1, 0], [0, 1], [1, 1]]), np.array([2, 2, -3, 1]), np.array([[2, 1]]))
+        expected: [2.0]
+        hint: 求まる式は 1 + 2a - 3b。a = 2、b = 1 を入れると 2
+      - call: fit_predict(np.array([[1.0], [2.0], [3.0]]), np.array([5.0, 7.0, 9.0]), np.array([[0.0], [1.0], [2.0], [-1.0]]))
+        expected: [3.0, 5.0, 7.0, 1.0]
+        hint: 結果の要素の数は、新しいデータの行の数と同じになる
+    wrong_answers:
+      - name: 学習用のデータの予測を返す
+        code: |
+          def fit_predict(X_train, y_train, X_new):
+              A = add_ones(X_train)
+              return A @ fit(A, y_train)
+      - name: 1 の列を足さない（切片が無い）
+        code: |
+          def fit_predict(X_train, y_train, X_new):
+              return X_new @ fit(X_train, y_train)
+      - name: 予測のときに切片を足し忘れる
+        code: |
+          def fit_predict(X_train, y_train, X_new):
+              w = fit(add_ones(X_train), y_train)
+              return X_new @ w[1:]
+      - name: 予測ではなく重みを返す
+        code: |
+          def fit_predict(X_train, y_train, X_new):
+              return fit(add_ones(X_train), y_train)
+
+  - id: r2_score
+    title: 決定係数
+    name: r2_score
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: r2_score(np.array([1, 2, 3, 6]), np.array([1, 2, 3, 6]))
+        expected: 1.0
+        hint: 予測がすべて当たれば 1
+      - call: r2_score(np.array([1, 2, 3, 6]), np.array([3, 3, 3, 3]))
+        expected: 0.0
+        hint: いつも正解の平均を答える予測なら 0
+      - call: r2_score(np.array([0, 2, 1]), np.array([0.5, 1.0, 1.5]))
+        expected: 0.25
+        hint: 残差の2乗の合計は 1.5、平均との差の2乗の合計は 2。1 - 1.5 / 2 = 0.25
+      - call: r2_score(np.array([1, 2, 3]), np.array([3, 2, 1]))
+        expected: -3.0
+        hint: 平均を答えるより悪い予測なら、負になる。1 - 8 / 2 = -3
+    wrong_answers:
+      - name: 1 から引かない
+        code: |
+          def r2_score(y, y_hat):
+              return ((y - y_hat) ** 2).sum() / ((y - y.mean()) ** 2).sum()
+      - name: 2乗の代わりに絶対値を使う
+        code: |
+          def r2_score(y, y_hat):
+              return 1 - np.abs(y - y_hat).sum() / np.abs(y - y.mean()).sum()
+      - name: 分母で平均を引かない
+        code: |
+          def r2_score(y, y_hat):
+              return 1 - ((y - y_hat) ** 2).sum() / (y ** 2).sum()
+      - name: 正解ではなく予測のばらつきで割る
+        code: |
+          def r2_score(y, y_hat):
+              return 1 - ((y - y_hat) ** 2).sum() / (((y_hat - y_hat.mean()) ** 2).sum() + 1e-12)
+      - name: 負の値を 0 にする
+        code: |
+          def r2_score(y, y_hat):
+              r2 = 1 - ((y - y_hat) ** 2).sum() / ((y - y.mean()) ** 2).sum()
+              return max(r2, 0.0)
