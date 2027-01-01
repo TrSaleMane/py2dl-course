@@ -1,0 +1,233 @@
+# 第11回 損失関数：命題（2027-01-01 に人間が確定）
+lesson: 11_loss
+title: 損失関数
+prerequisites: [09_probability]
+objectives:
+  - 予測の外れ具合を1つの数で表す損失関数の役割を説明できる
+  - 数を予測する問題で、平均二乗誤差を求められる
+  - softmax で、どんな点数の並びも確率の分布に変えられ、大きな点数でも計算が壊れないように書ける
+  - 対数を使って、正解に付けた確率から交差エントロピーを求め、確率が低いほど損失が大きくなることを説明できる
+  - 複数のデータをまとめて softmax にかけ、損失の平均を求められる
+setup: |
+  import numpy as np
+
+exercises:
+  - id: mean_squared_error
+    title: 平均二乗誤差
+    name: mean_squared_error
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: mean_squared_error(np.array([1, 2, 3]), np.array([1, 2, 3]))
+        expected: 0.0
+        hint: 予測がすべて当たれば、損失は 0
+      - call: mean_squared_error(np.array([3, 5, 2, 8]), np.array([2, 5, 4, 7]))
+        expected: 1.5
+        hint: 差は 1、0、-2、1。2乗の合計 6 を、個数の 4 で割る
+      - call: mean_squared_error(np.array([10.0, 20.0]), np.array([13.0, 17.0]))
+        expected: 9.0
+        hint: 差は -3 と 3。足す前に2乗しないと、打ち消し合ってしまう
+    wrong_answers:
+      - name: 2乗せずに平均をとる（打ち消し合う）
+        code: |
+          def mean_squared_error(y, y_hat):
+              return (y - y_hat).mean()
+      - name: 平均をとってから2乗する
+        code: |
+          def mean_squared_error(y, y_hat):
+              return (y - y_hat).mean() ** 2
+      - name: 2乗の代わりに絶対値を使う
+        code: |
+          def mean_squared_error(y, y_hat):
+              return np.abs(y - y_hat).mean()
+      - name: 合計のまま個数で割らない
+        code: |
+          def mean_squared_error(y, y_hat):
+              return ((y - y_hat) ** 2).sum()
+      - name: 平方根をとる
+        code: |
+          def mean_squared_error(y, y_hat):
+              return ((y - y_hat) ** 2).mean() ** 0.5
+
+  - id: softmax
+    title: softmax
+    name: softmax
+    compare: approx
+    cases:
+      - call: softmax(np.array([2.0, 2.0]))
+        expected: [0.5, 0.5]
+        hint: 点数が同じなら、確率も同じになる
+      - call: softmax(np.array([1.0, 2.0, 3.0]))
+        expected_expr: np.array([1.0, np.e, np.e ** 2]) / (1.0 + np.e + np.e ** 2)
+        hint: それぞれの点数を np.exp に渡し、その合計で割る
+      - call: softmax(np.array([-1.0, 0.0]))
+        expected_expr: np.array([1.0, np.e]) / (1.0 + np.e)
+        hint: 点数が負でも、np.exp を使えば正の数になる
+      - call: softmax(np.array([1000.0, 1001.0]))
+        expected_expr: np.array([1.0, np.e]) / (1.0 + np.e)
+        hint: np.exp(1000) は大きすぎて計算できない。先に、すべての点数からいちばん大きい点数を引く（引いても結果は変わらない）
+    properties:
+      - name: 確率の分布になっている
+        code: |
+          p = softmax(np.array([-3.0, 0.5, 2.0, -1.0]))
+          assert (p >= 0).all(), "0 より小さい確率がある"
+          assert abs(p.sum() - 1) < 1e-9, "合計が 1 になっていない"
+      - name: 引数の配列を書き換えない
+        code: |
+          scores = np.array([1.0, 2.0, 3.0])
+          softmax(scores)
+          assert (scores == np.array([1.0, 2.0, 3.0])).all(), "引数の配列が書き換わっている。新しい配列を作って返す"
+    wrong_answers:
+      - name: np.exp を使わずに合計で割る
+        code: |
+          def softmax(scores):
+              return scores / scores.sum()
+      - name: 合計で割らない
+        code: |
+          def softmax(scores):
+              return np.exp(scores - scores.max())
+      - name: 大きな点数で計算が壊れる
+        code: |
+          def softmax(scores):
+              e = np.exp(scores)
+              return e / e.sum()
+      - name: いちばん大きい点数だけを 1 にする
+        code: |
+          def softmax(scores):
+              return (scores == scores.max()) * 1.0
+      - name: 大きな点数を 100 で頭打ちにする
+        code: |
+          def softmax(scores):
+              e = np.exp(np.minimum(scores, 100))
+              return e / e.sum()
+      - name: 引数の配列を書き換える
+        code: |
+          def softmax(scores):
+              scores -= scores.max()
+              e = np.exp(scores)
+              return e / e.sum()
+
+  - id: cross_entropy
+    title: 1件の交差エントロピー
+    name: cross_entropy
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: cross_entropy(np.array([0.25, 0.5, 0.25]), 1)
+        expected_expr: np.log(2)
+        hint: 正解の 1 番に付けた確率は 0.5。その対数に、マイナスを付ける
+      - call: cross_entropy(np.array([0.7, 0.2, 0.1]), 2)
+        expected_expr: np.log(10)
+        hint: 見るのは、いちばん高い確率ではなく、正解の番号に付けた確率（0.1）
+      - call: cross_entropy(np.array([1.0, 0.0, 0.0]), 0)
+        expected: 0.0
+        hint: 正解に確率 1 を付けたら、損失は 0。対数をとるのは、正解の番号の確率だけにする
+    properties:
+      - name: 正解に付けた確率が低いほど、損失が大きい
+        code: |
+          high = cross_entropy(np.array([0.9, 0.1]), 0)
+          low = cross_entropy(np.array([0.2, 0.8]), 0)
+          assert 0 < high < low, "正解に付けた確率が低いときに、損失が大きくなっていない。マイナスを付けているか"
+    wrong_answers:
+      - name: マイナスを付け忘れる
+        code: |
+          def cross_entropy(probs, label):
+              return np.log(probs[label])
+      - name: 対数をとらずに 1 から引く
+        code: |
+          def cross_entropy(probs, label):
+              return 1 - probs[label]
+      - name: 正解ではなく、いちばん高い確率を使う
+        code: |
+          def cross_entropy(probs, label):
+              return -np.log(probs.max())
+      - name: 底が 10 の対数を使う
+        code: |
+          def cross_entropy(probs, label):
+              return -np.log10(probs[label])
+      - name: 番号を 1 から数える
+        code: |
+          def cross_entropy(probs, label):
+              return -np.log(probs[label - 1])
+
+  - id: softmax_rows
+    title: 行ごとの softmax
+    name: softmax_rows
+    compare: approx
+    cases:
+      - call: softmax_rows(np.array([[0.0, 0.0, 0.0, 0.0], [5.0, 5.0, 5.0, 5.0]]))
+        expected: [[0.25, 0.25, 0.25, 0.25], [0.25, 0.25, 0.25, 0.25]]
+        hint: 1行が1件のデータ。配列全体ではなく、行ごとに合計が 1 になるようにする
+      - call: softmax_rows(np.array([[1.0, 2.0], [4.0, 4.0]]))
+        expected_expr: np.array([[1 / (1 + np.e), np.e / (1 + np.e)], [0.5, 0.5]])
+        hint: 行の数と列の数が同じだと、向きを間違えてもエラーにならない。行ごとの合計を、形 (行の数, 1) にして割っているか
+      - call: softmax_rows(np.array([[1000.0, 1001.0], [0.0, 1.0], [-1001.0, -1000.0]]))
+        expected_expr: np.array([[1.0, np.e], [1.0, np.e], [1.0, np.e]]) / (1.0 + np.e)
+        hint: 引くのは、配列全体の最大ではなく、行ごとの最大
+    wrong_answers:
+      - name: 配列全体の合計で割る
+        code: |
+          def softmax_rows(S):
+              e = np.exp(S - S.max(axis=1, keepdims=True))
+              return e / e.sum()
+      - name: 列ごとに softmax をかける
+        code: |
+          def softmax_rows(S):
+              e = np.exp(S - S.max(axis=0))
+              return e / e.sum(axis=0)
+      - name: 行ごとの合計を、列の向きに割ってしまう
+        code: |
+          def softmax_rows(S):
+              e = np.exp(S - S.max(axis=1, keepdims=True))
+              return e / e.sum(axis=1)
+      - name: 配列全体の最大を引く
+        code: |
+          def softmax_rows(S):
+              e = np.exp(S - S.max())
+              return e / e.sum(axis=1, keepdims=True)
+      - name: 大きな点数で計算が壊れる
+        code: |
+          def softmax_rows(S):
+              e = np.exp(S)
+              return e / e.sum(axis=1, keepdims=True)
+
+  - id: mean_cross_entropy
+    title: 交差エントロピーの平均
+    name: mean_cross_entropy
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: mean_cross_entropy(np.array([[0.5, 0.5], [0.25, 0.75]]), np.array([0, 0]))
+        expected_expr: 1.5 * np.log(2)
+        hint: 1件ずつの損失は log 2 と log 4。その平均をとる
+      - call: mean_cross_entropy(np.array([[0.7, 0.2, 0.1], [0.1, 0.1, 0.8], [0.3, 0.5, 0.2]]), np.array([0, 2, 0]))
+        expected_expr: -(np.log(0.7) + np.log(0.8) + np.log(0.3)) / 3
+        hint: i 行目からは、labels[i] 番の確率を1つだけ取り出す。3行目の正解は、いちばん高い確率の 1 番ではなく 0 番
+      - call: mean_cross_entropy(np.array([[0.1, 0.2, 0.3, 0.4]]), np.array([3]))
+        expected_expr: -np.log(0.4)
+        hint: 割る数は、番号の種類の数ではなく、データの件数（行の数）
+    wrong_answers:
+      - name: 平均をとらずに合計を返す
+        code: |
+          def mean_cross_entropy(P, labels):
+              return sum(-np.log(P[i, labels[i]]) for i in range(len(labels)))
+      - name: 番号の種類の数で割る
+        code: |
+          def mean_cross_entropy(P, labels):
+              return sum(-np.log(P[i, labels[i]]) for i in range(len(labels))) / P.shape[1]
+      - name: 確率の平均をとってから対数をとる
+        code: |
+          def mean_cross_entropy(P, labels):
+              return -np.log(np.mean([P[i, labels[i]] for i in range(len(labels))]))
+      - name: 正解ではなく、行ごとのいちばん高い確率を使う
+        code: |
+          def mean_cross_entropy(P, labels):
+              return -np.log(P.max(axis=1)).mean()
+      - name: すべての行から、すべての正解の番号の列を取り出す
+        code: |
+          def mean_cross_entropy(P, labels):
+              return -np.log(P[:, labels]).mean()
+      - name: マイナスを付け忘れる
+        code: |
+          def mean_cross_entropy(P, labels):
+              return np.mean([np.log(P[i, labels[i]]) for i in range(len(labels))])
