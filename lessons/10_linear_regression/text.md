@@ -257,7 +257,7 @@ print(A_new @ best_w)
 
 1. `X_train` に 1 の列を足し、重みを求める
 2. `X_new` にも 1 の列を足す
-3. 2 と重みの積を求める
+3. 1 の列を足した `X_new` と、重みの積を求める
 
 ```exercise fit_predict
 def fit_predict(X_train, y_train, X_new):
