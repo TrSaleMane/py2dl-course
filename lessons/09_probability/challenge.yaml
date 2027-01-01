@@ -1,0 +1,228 @@
+# 第9回 確率と統計の基本：命題（2027-01-01 に人間が確定）
+lesson: 09_probability
+title: 確率と統計の基本
+prerequisites: [06_numpy_arrays]
+objectives:
+  - データの中での割合として確率を見積もり、確率の分布（すべて 0 以上で、合計が 1）を配列で表せる
+  - 値と確率から期待値を求め、「何度もくり返したときの平均」として説明できる
+  - 分散と標準偏差を、平均からのばらつきの大きさとして求められる
+  - 列ごとに平均 0・標準偏差 1 にそろえる標準化ができる
+  - シードを決めて正規分布の乱数を作り、平均と標準偏差の意味を説明できる
+setup: |
+  import numpy as np
+
+exercises:
+  - id: class_ratios
+    title: 番号ごとの割合
+    name: class_ratios
+    compare: approx
+    cases:
+      - call: class_ratios(np.array([0, 1, 1, 2]), 3)
+        expected: [0.25, 0.5, 0.25]
+        hint: 4個のうち、0 が1個、1 が2個、2 が1個。個数を、データ全体の個数で割る
+      - call: class_ratios(np.array([2, 2, 0, 2, 0]), 4)
+        expected: [0.4, 0.0, 0.6, 0.0]
+        hint: 1度も出てこない番号の割合は 0。結果の要素の数は、いつも k 個にする
+      - call: class_ratios(np.array([1, 1]), 2)
+        expected: [0.0, 1.0]
+    wrong_answers:
+      - name: 割らずに個数のまま返す
+        code: |
+          def class_ratios(labels, k):
+              return np.array([(labels == c).sum() for c in range(k)])
+      - name: 番号の種類の数 k で割る
+        code: |
+          def class_ratios(labels, k):
+              return np.array([(labels == c).sum() / k for c in range(k)])
+      - name: 出てこない番号を飛ばす
+        code: |
+          def class_ratios(labels, k):
+              ratios = []
+              for c in range(k):
+                  count = (labels == c).sum()
+                  if count > 0:
+                      ratios.append(count / len(labels))
+              return np.array(ratios)
+      - name: 番号を 1 から数える
+        code: |
+          def class_ratios(labels, k):
+              return np.array([(labels == c).mean() for c in range(1, k + 1)])
+
+  - id: expected_value
+    title: 期待値
+    name: expected_value
+    compare: approx
+    cases:
+      - call: expected_value(np.array([0, 100, 1000]), np.array([0.5, 0.4, 0.1]))
+        expected: 140.0
+        hint: 0 * 0.5 + 100 * 0.4 + 1000 * 0.1 = 140。値と確率をかけてから足す
+      - call: expected_value(np.array([1, 2, 3, 4, 5, 6]), np.full(6, 1 / 6))
+        expected: 3.5
+        hint: 確率がすべて同じなら、期待値はふつうの平均と同じになる。確率の合計は 1 なので、個数で割る必要はない
+      - call: expected_value(np.array([-10, 10]), np.array([0.75, 0.25]))
+        expected: -5.0
+        hint: 損をするほうの確率が高いので、期待値は負になる
+    wrong_answers:
+      - name: 確率を使わずにふつうの平均をとる
+        code: |
+          def expected_value(values, probs):
+              return values.mean()
+      - name: かけたあと、さらに個数で割る
+        code: |
+          def expected_value(values, probs):
+              return (values * probs).mean()
+      - name: 足さずに配列のまま返す
+        code: |
+          def expected_value(values, probs):
+              return values * probs
+      - name: いちばん確率の高い値を返す
+        code: |
+          def expected_value(values, probs):
+              return values[probs == probs.max()][0]
+
+  - id: variance
+    title: 分散
+    name: variance
+    compare: approx
+    cases:
+      - call: variance(np.array([2, 4, 4, 4, 5, 5, 7, 9]))
+        expected: 4.0
+        hint: 平均は 5。それぞれの値から平均を引き、2乗して、その平均をとる
+      - call: variance(np.array([1.0, 2.0, 6.0]))
+        expected_expr: 14 / 3
+        hint: 平均との差は -2、-1、3。2乗の合計 14 を、個数の 3 で割る
+      - call: variance(np.array([5, 5, 5]))
+        expected: 0.0
+        hint: すべて同じ値なら、ばらつきは 0
+      - call: variance(np.array([101.0, 102.0, 106.0]))
+        expected_expr: 14 / 3
+        hint: 全体を 100 ずらしても、ばらつきは変わらない。平均を引いているか
+    wrong_answers:
+      - name: 2乗せずに平均をとる（打ち消し合って 0 になる）
+        code: |
+          def variance(x):
+              return (x - x.mean()).mean()
+      - name: 2乗の代わりに絶対値を使う
+        code: |
+          def variance(x):
+              return np.abs(x - x.mean()).mean()
+      - name: 平均を引かない
+        code: |
+          def variance(x):
+              return (x ** 2).mean()
+      - name: 合計のまま個数で割らない
+        code: |
+          def variance(x):
+              return ((x - x.mean()) ** 2).sum()
+      - name: 個数から 1 を引いて割る
+        code: |
+          def variance(x):
+              return ((x - x.mean()) ** 2).sum() / (len(x) - 1)
+      - name: 標準偏差を返す
+        code: |
+          def variance(x):
+              return ((x - x.mean()) ** 2).mean() ** 0.5
+
+  - id: standardize
+    title: 列ごとの標準化
+    name: standardize
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: standardize(np.array([[1, 10], [3, 30]]))
+        expected: [[-1.0, -1.0], [1.0, 1.0]]
+        hint: 1列目は平均 2・標準偏差 1、2列目は平均 20・標準偏差 10。列ごとの平均を引き、列ごとの標準偏差で割る
+      - call: standardize(np.array([[1.0, 0.0], [2.0, 0.0], [3.0, 3.0]]))
+        expected_expr: np.array([[-1.5 ** 0.5, -0.5 ** 0.5], [0.0, -0.5 ** 0.5], [1.5 ** 0.5, 2 ** 0.5]])
+        hint: 割るのは分散ではなく標準偏差（分散の平方根）。行ごとではなく、列ごと（axis=0）に求める
+    properties:
+      - name: 列ごとの平均が 0、標準偏差が 1 になる
+        code: |
+          X = np.array([[150.0, 40.0, 1.0], [160.0, 55.0, 0.0], [170.0, 60.0, 5.0], [185.0, 90.0, 2.0]])
+          Z = standardize(X)
+          assert np.abs(Z.mean(axis=0)).max() < 1e-9, "列ごとの平均が 0 になっていない"
+          assert np.abs(Z.std(axis=0) - 1).max() < 1e-9, "列ごとの標準偏差が 1 になっていない"
+      - name: 引数の配列を書き換えない
+        code: |
+          X = np.array([[1.0, 10.0], [3.0, 30.0]])
+          standardize(X)
+          assert (X == np.array([[1.0, 10.0], [3.0, 30.0]])).all(), "引数の配列が書き換わっている。新しい配列を作って返す"
+    wrong_answers:
+      - name: 配列全体の平均と標準偏差を使う
+        code: |
+          def standardize(X):
+              return (X - X.mean()) / X.std()
+      - name: 行ごとに標準化する
+        code: |
+          def standardize(X):
+              return ((X.T - X.mean(axis=1)) / X.std(axis=1)).T
+      - name: 標準偏差ではなく分散で割る
+        code: |
+          def standardize(X):
+              return (X - X.mean(axis=0)) / X.std(axis=0) ** 2
+      - name: 平均を引くだけで割らない
+        code: |
+          def standardize(X):
+              return X - X.mean(axis=0)
+      - name: 引数の配列を書き換える
+        code: |
+          def standardize(X):
+              if X.dtype != float:
+                  X = X.astype(float)
+              X -= X.mean(axis=0)
+              X /= X.std(axis=0)
+              return X
+
+  - id: normal_samples
+    title: 正規分布の乱数
+    name: normal_samples
+    compare: approx
+    cases:
+      - call: normal_samples(5.0, 0.0, 3, 0)
+        expected: [5.0, 5.0, 5.0]
+        hint: 標準偏差が 0 なら、ばらつかずにすべて平均の値になる。乱数を n 個並べた配列を返す
+    properties:
+      - name: 平均と標準偏差が、指定した値に近い
+        code: |
+          x = normal_samples(50.0, 10.0, 10000, 0)
+          assert len(x) == 10000, "乱数の個数が n と違う"
+          assert abs(x.mean() - 50.0) < 0.5, "平均が、指定した mean から離れている"
+          assert abs(x.std() - 10.0) < 0.5, "標準偏差が、指定した std から離れている。分散と取り違えていないか"
+      - name: 正規分布の形になっている
+        code: |
+          x = normal_samples(50.0, 10.0, 10000, 0)
+          inside = (np.abs(x - 50.0) < 10.0).mean()
+          assert abs(inside - 0.683) < 0.03, "平均から標準偏差1つ分の中に入る割合が、約 68% になっていない。正規分布の乱数を使っているか"
+      - name: シードが同じなら同じ、違えば違う乱数になる
+        code: |
+          a = normal_samples(0.0, 1.0, 5, 1)
+          b = normal_samples(0.0, 1.0, 5, 1)
+          c = normal_samples(0.0, 1.0, 5, 2)
+          assert (a == b).all(), "同じ seed なのに、結果が違う。seed を default_rng に渡しているか"
+          assert (a != c).any(), "seed を変えても、結果が同じ。seed を決めつけていないか"
+    wrong_answers:
+      - name: 平均と標準偏差を使わない
+        code: |
+          def normal_samples(mean, std, n, seed):
+              return np.random.default_rng(seed).normal(size=n)
+      - name: 標準偏差の代わりに分散を渡す
+        code: |
+          def normal_samples(mean, std, n, seed):
+              return np.random.default_rng(seed).normal(mean, std ** 2, n)
+      - name: 一様な乱数を使う（平均と標準偏差は合っている）
+        code: |
+          def normal_samples(mean, std, n, seed):
+              half = std * 3 ** 0.5
+              return np.random.default_rng(seed).uniform(mean - half, mean + half, n)
+      - name: シードを使わない
+        code: |
+          def normal_samples(mean, std, n, seed):
+              return np.random.default_rng().normal(mean, std, n)
+      - name: シードを決めつける
+        code: |
+          def normal_samples(mean, std, n, seed):
+              return np.random.default_rng(0).normal(mean, std, n)
+      - name: 1個だけ返す
+        code: |
+          def normal_samples(mean, std, n, seed):
+              return np.random.default_rng(seed).normal(mean, std)
