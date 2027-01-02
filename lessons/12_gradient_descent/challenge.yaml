@@ -1,0 +1,282 @@
+# 第12回 勾配降下法：命題（2027-01-02 に人間が確定）
+lesson: 12_gradient_descent
+title: 勾配降下法
+prerequisites: [08_numerical_diff, 10_linear_regression, 11_loss]
+objectives:
+  - 勾配と逆の向きに重みを少し動かすと損失が減ることを説明でき、重みを1回直す式を書ける
+  - 今いる場所で勾配を求め直しながら、くり返し動かして、値が小さくなる場所を探せる
+  - 平均二乗誤差の勾配を、行列の積で求められる
+  - 線形回帰の重みを勾配降下法で求め、正規方程式の答えに近づくことを確かめられる
+  - 損失の移り変わりから、学習率が大きすぎないか・小さすぎないかを判断できる
+setup: |
+  import numpy as np
+
+  def grad_valley(x):
+      return 2 * (x - 3)
+
+  def grad_sum_squares(x):
+      return 2 * x
+
+exercises:
+  - id: step
+    title: 重みを1回直す
+    name: step
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: step(np.array([1.0, 2.0]), np.array([10.0, -20.0]), 0.1)
+        expected: [0.0, 4.0]
+        hint: 勾配が正の重みは減らし、負の重みは増やす。勾配に学習率をかけて、重みから引く
+      - call: step(np.array([0.5, -1.0, 3.0]), np.array([2.0, 0.0, 4.0]), 0.5)
+        expected: [-0.5, -1.0, 1.0]
+        hint: 勾配が 0 の重みは動かない
+      - call: step(np.array([3, 4]), np.array([6, 8]), 0.25)
+        expected: [1.5, 2.0]
+        hint: 動かす幅は、勾配 × 学習率
+    properties:
+      - name: 引数の配列を書き換えない
+        code: |
+          w = np.array([1.0, 2.0])
+          step(w, np.array([10.0, -20.0]), 0.1)
+          assert (w == np.array([1.0, 2.0])).all(), "引数の配列が書き換わっている。-= を使わずに、新しい配列を作って返す"
+    wrong_answers:
+      - name: 勾配と同じ向きに動かす
+        code: |
+          def step(w, grad, lr):
+              return w + lr * grad
+      - name: 学習率をかけ忘れる
+        code: |
+          def step(w, grad, lr):
+              return w - grad
+      - name: 動かす幅だけを返す
+        code: |
+          def step(w, grad, lr):
+              return lr * grad
+      - name: 勾配の大きさを見ず、向きだけで動かす
+        code: |
+          def step(w, grad, lr):
+              return w - lr * np.sign(grad)
+      - name: 引数の配列を書き換える
+        code: |
+          def step(w, grad, lr):
+              if w.dtype != float:
+                  w = w.astype(float)
+              w -= lr * grad
+              return w
+
+  - id: descend
+    title: くり返して谷の底へ進む
+    name: descend
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: descend(grad_valley, 0.0, 0.1, 1)
+        expected: 0.6
+        hint: x = 0 での勾配は -6。0 - 0.1 * (-6) = 0.6
+      - call: descend(grad_valley, 0.0, 0.1, 2)
+        expected: 1.08
+        hint: 2回目は、動いたあとの x = 0.6 で勾配を求め直す。はじめの勾配を使い回していないか
+      - call: descend(grad_valley, 10.0, 0.1, 200)
+        expected: 3.0
+        hint: 谷の底は x = 3。右側から始めても、くり返せば底に近づく
+      - call: descend(grad_valley, 0.0, 1.0, 3)
+        expected: 6.0
+        hint: 学習率が大きすぎると、底を飛び越えて 0 と 6 を行き来する。途中で止めず、steps 回くり返す
+      - call: descend(grad_sum_squares, np.array([3.0, -4.0]), 0.25, 2)
+        expected: [0.75, -1.0]
+        hint: x が配列でも同じ式で動く。勾配は、引数で受け取った関数 grad_f で求める
+    wrong_answers:
+      - name: 1回しか動かさない
+        code: |
+          def descend(grad_f, x, lr, steps):
+              return x - lr * grad_f(x)
+      - name: はじめの場所の勾配を使い回す
+        code: |
+          def descend(grad_f, x, lr, steps):
+              g = grad_f(x)
+              for i in range(steps):
+                  x = x - lr * g
+              return x
+      - name: 勾配と同じ向きに動かす
+        code: |
+          def descend(grad_f, x, lr, steps):
+              for i in range(steps):
+                  x = x + lr * grad_f(x)
+              return x
+      - name: 1回多くくり返す
+        code: |
+          def descend(grad_f, x, lr, steps):
+              for i in range(steps + 1):
+                  x = x - lr * grad_f(x)
+              return x
+      - name: 受け取った関数を使わず、勾配の式を決めつける
+        code: |
+          def descend(grad_f, x, lr, steps):
+              for i in range(steps):
+                  x = x - lr * 2 * (x - 3)
+              return x
+
+  - id: mse_gradient
+    title: 平均二乗誤差の勾配
+    name: mse_gradient
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: mse_gradient(np.array([[1, 0], [1, 2]]), np.array([1, 5]), np.array([0, 0]))
+        expected: [-6.0, -10.0]
+        hint: 残差は 1 と 5。A の列ごとの内積は 6 と 10 で、それに -2 / 2 をかける
+      - call: mse_gradient(np.array([[1, 0], [1, 2]]), np.array([1, 5]), np.array([1, 2]))
+        expected: [0.0, 0.0]
+        hint: 直線 1 + 2x は2つの点を通る。残差がすべて 0 なら、勾配も 0
+      - call: mse_gradient(np.array([[1, 0, 1], [1, 1, 0], [1, 2, 1], [1, 3, 0]]), np.array([1, 0, 2, 1]), np.array([1, 1, 0]))
+        expected: [3.0, 6.5, 0.5]
+        hint: 残差は 0、-2、-1、-3。割る数はデータの件数（4）で、重みの数（3）ではない
+    properties:
+      - name: 数値で求めた勾配と一致する
+        code: |
+          A = np.array([[1.0, 0.5], [1.0, -1.0], [1.0, 2.0]])
+          y = np.array([2.0, 0.0, 1.0])
+          w = np.array([0.3, -0.7])
+          g = mse_gradient(A, y, w)
+          h = 1e-4
+          for i in range(2):
+              d = np.zeros(2)
+              d[i] = h
+              up = ((y - A @ (w + d)) ** 2).mean()
+              down = ((y - A @ (w - d)) ** 2).mean()
+              assert abs(g[i] - (up - down) / (2 * h)) < 1e-5, "中心差分で求めた勾配と一致しない"
+    wrong_answers:
+      - name: 符号が逆
+        code: |
+          def mse_gradient(A, y, w):
+              return 2 * A.T @ (y - A @ w) / len(y)
+      - name: 2 をかけ忘れる
+        code: |
+          def mse_gradient(A, y, w):
+              return -A.T @ (y - A @ w) / len(y)
+      - name: データの件数で割らない
+        code: |
+          def mse_gradient(A, y, w):
+              return -2 * A.T @ (y - A @ w)
+      - name: 重みの数で割る
+        code: |
+          def mse_gradient(A, y, w):
+              return -2 * A.T @ (y - A @ w) / len(w)
+      - name: 列ごとに分けず、残差の平均だけを使う
+        code: |
+          def mse_gradient(A, y, w):
+              return -2 * (y - A @ w).mean() * np.ones(len(w))
+
+  - id: fit_gd
+    title: 勾配降下法で線形回帰を解く
+    name: fit_gd
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: fit_gd(np.array([[1, 0], [1, 2]]), np.array([1, 5]), 0.1, 1)
+        expected: [0.6, 1.0]
+        hint: 重みは、すべて 0 から始める。はじめの勾配は -6 と -10
+      - call: fit_gd(np.array([[1, 0], [1, 2]]), np.array([1, 5]), 0.1, 2)
+        expected: [0.88, 1.48]
+        hint: 2回目は、直したあとの重みで勾配を求め直す
+      - call: fit_gd(np.array([[1, 0], [1, 1], [1, 2]]), np.array([0, 2, 1]), 0.1, 1000)
+        expected: [0.5, 0.5]
+        hint: 十分にくり返すと、第10回の正規方程式の答え（切片 0.5、傾き 0.5）に近づく
+      - call: fit_gd(np.array([[1, 0, 0], [1, 1, 0], [1, 0, 1], [1, 1, 1]]), np.array([2, 2, -3, 1]), 0.1, 1)
+        expected: [0.1, 0.15, -0.1]
+        hint: 重みの数は A の列の数と同じ。A.shape[1] から決める
+    wrong_answers:
+      - name: 重みを 1 から始める
+        code: |
+          def fit_gd(A, y, lr, steps):
+              w = np.ones(A.shape[1])
+              for i in range(steps):
+                  w = w - lr * mse_gradient(A, y, w)
+              return w
+      - name: はじめの勾配を使い回す
+        code: |
+          def fit_gd(A, y, lr, steps):
+              w = np.zeros(A.shape[1])
+              g = mse_gradient(A, y, w)
+              for i in range(steps):
+                  w = w - lr * g
+              return w
+      - name: 学習率をかけ忘れる
+        code: |
+          def fit_gd(A, y, lr, steps):
+              w = np.zeros(A.shape[1])
+              for i in range(min(steps, 50)):
+                  w = w - mse_gradient(A, y, w)
+              return w
+      - name: くり返さずに正規方程式で解く
+        code: |
+          def fit_gd(A, y, lr, steps):
+              return np.linalg.solve(A.T @ A, A.T @ y)
+      - name: 1回目で return してしまう
+        code: |
+          def fit_gd(A, y, lr, steps):
+              w = np.zeros(A.shape[1])
+              for i in range(steps):
+                  w = w - lr * mse_gradient(A, y, w)
+                  return w
+
+  - id: loss_history
+    title: 損失の移り変わりを記録する
+    name: loss_history
+    compare: approx
+    atol: 1.0e-9
+    cases:
+      - call: loss_history(np.array([[1, 0], [1, 2]]), np.array([1, 5]), 0.1, 2)
+        expected: [13.0, 2.96, 0.68]
+        hint: 直す前の損失 13 も入れるので、要素の数は steps + 1 になる
+      - call: loss_history(np.array([[1, 0], [1, 2]]), np.array([1, 5]), 0.5, 2)
+        expected: [13.0, 34.0, 89.0]
+        hint: 学習率が大きすぎると、損失は増えていく。増えても、そのまま記録する
+      - call: loss_history(np.array([[1, 0], [1, 2]]), np.array([1, 5]), 0.1, 0)
+        expected: [13.0]
+        hint: 1回も直さないときは、はじめの損失だけが入る
+    wrong_answers:
+      - name: 直す前の損失を入れ忘れる
+        code: |
+          def loss_history(A, y, lr, steps):
+              w = np.zeros(A.shape[1])
+              losses = []
+              for i in range(steps):
+                  w = w - lr * mse_gradient(A, y, w)
+                  losses.append(((y - A @ w) ** 2).mean())
+              return losses
+      - name: 最後に直したあとの損失を入れ忘れる
+        code: |
+          def loss_history(A, y, lr, steps):
+              w = np.zeros(A.shape[1])
+              losses = []
+              for i in range(steps):
+                  losses.append(((y - A @ w) ** 2).mean())
+                  w = w - lr * mse_gradient(A, y, w)
+              return losses
+      - name: 最後の損失だけを返す
+        code: |
+          def loss_history(A, y, lr, steps):
+              w = fit_gd(A, y, lr, steps)
+              return ((y - A @ w) ** 2).mean()
+      - name: 平均ではなく合計を記録する
+        code: |
+          def loss_history(A, y, lr, steps):
+              w = np.zeros(A.shape[1])
+              losses = [((y - A @ w) ** 2).sum()]
+              for i in range(steps):
+                  w = w - lr * mse_gradient(A, y, w)
+                  losses.append(((y - A @ w) ** 2).sum())
+              return losses
+      - name: 損失が増えたら記録をやめる
+        code: |
+          def loss_history(A, y, lr, steps):
+              w = np.zeros(A.shape[1])
+              losses = [((y - A @ w) ** 2).mean()]
+              for i in range(steps):
+                  w = w - lr * mse_gradient(A, y, w)
+                  loss = ((y - A @ w) ** 2).mean()
+                  if loss > losses[-1]:
+                      break
+                  losses.append(loss)
+              return losses
